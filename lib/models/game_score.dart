@@ -1,11 +1,14 @@
+import 'package:soft_tennis_scoring/utils/game_rules.dart';
+
 /// ゲームスコアモデル
-/// 
+///
 /// ソフトテニスのゲームごとの詳細なスコアを表すデータモデルです。
 /// 1つの試合（Match）に対して複数のゲームスコアが存在します。
-/// 
+///
 /// ゲームのルール:
-/// - 4ポイント先取でゲームを獲得（ただし2ポイント差が必要）
-/// - デュース（3-3）の場合は、2ポイント差がつくまで継続
+/// - 通常のゲームは4ポイント先取、ファイナルゲームは7ポイント先取
+///   （どちらも2ポイント差が必要）
+/// - デュース（通常は3-3、ファイナルは6-6）の場合は、2ポイント差がつくまで継続
 class GameScore {
   /// データベース上の主キー（自動生成）
   final int? id;
@@ -87,23 +90,31 @@ class GameScore {
   bool get isCompleted => winner != null;
 
   /// ゲームの勝敗を判定
-  /// 
-  /// 4ポイント先取かつ2ポイント差でゲームを獲得します。
+  ///
+  /// 先取点数（通常4、ファイナル7）に達し、かつ2ポイント差でゲームを獲得します。
+  /// 先取点数を決め打ちにすると、ファイナルゲームを 4-2 の時点で決着と
+  /// 判定してしまうため、必要な点数は共通ルールから取ります。
   /// 戻り値: 勝利チーム（'team1' or 'team2'）またはnull（進行中）
-  String? determineWinner() {
-    if (team1Score >= 4 && team1Score - team2Score >= 2) {
-      return 'team1';
-    } else if (team2Score >= 4 && team2Score - team1Score >= 2) {
-      return 'team2';
-    }
-    return null;
+  String? determineWinner({bool isFinalGame = false}) {
+    return GameRules.determineGameWinner(
+      team1Score: team1Score,
+      team2Score: team2Score,
+      isFinalGame: isFinalGame,
+    );
   }
 
   /// スコアの表示形式を取得
-  /// 
+  ///
   /// 例: "4-2" または "デュース (3-3)"
-  String get scoreDisplay {
-    if (team1Score == team2Score && team1Score >= 3) {
+  /// デュースの始まりも通常は3-3、ファイナルは6-6で変わります。
+  String scoreDisplay({bool isFinalGame = false}) {
+    final isDeuceScore = team1Score == team2Score &&
+        GameRules.isDeuceGame(
+          team1Score: team1Score,
+          team2Score: team2Score,
+          isFinalGame: isFinalGame,
+        );
+    if (isDeuceScore) {
       return 'デュース ($team1Score-$team2Score)';
     }
     return '$team1Score-$team2Score';

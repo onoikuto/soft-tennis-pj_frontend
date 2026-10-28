@@ -22,6 +22,51 @@ class GameRules {
     }
   }
 
+  /// ゲームを取るのに必要なポイント数
+  ///
+  /// 通常のゲーム: 4ポイント先取
+  /// ファイナルゲーム: 7ポイント先取
+  /// どちらも2ポイント差が必要（デュースあり）。
+  static int requiredPointsToWinGame({required bool isFinalGame}) =>
+      isFinalGame ? 7 : 4;
+
+  /// ポイント数からそのゲームの勝敗を判定
+  ///
+  /// 先取点数（通常4、ファイナル7）に達し、かつ2ポイント差で獲得です。
+  /// 戻り値: 勝利チーム（'team1' / 'team2'）または null（進行中）
+  ///
+  /// 記録画面・モデル側のどちらからもここを呼びます。同じ式を手書きすると、
+  /// 先取点数を直したときに片方だけ古いまま残ります。
+  static String? determineGameWinner({
+    required int team1Score,
+    required int team2Score,
+    required bool isFinalGame,
+  }) {
+    final required = requiredPointsToWinGame(isFinalGame: isFinalGame);
+    if (team1Score >= required && team1Score - team2Score >= 2) {
+      return 'team1';
+    }
+    if (team2Score >= required && team2Score - team1Score >= 2) {
+      return 'team2';
+    }
+    return null;
+  }
+
+  /// そのゲームがデュースに入ったかどうかを判定
+  ///
+  /// デュースは「両者が先取点数-1に並んだ」時点から始まります。
+  /// 通常のゲームは3-3、ファイナルゲームは6-6です。ファイナルを通常と
+  /// 同じ3点で見ると、7-3 や 7-5 のように普通に決着したファイナルまで
+  /// デュースとして数えてしまいます。
+  static bool isDeuceGame({
+    required int team1Score,
+    required int team2Score,
+    required bool isFinalGame,
+  }) {
+    final threshold = requiredPointsToWinGame(isFinalGame: isFinalGame) - 1;
+    return team1Score >= threshold && team2Score >= threshold;
+  }
+
   /// ファイナルゲームかどうかを判定
   ///
   /// [gameCount] マッチのゲーム数設定（5/7/9）

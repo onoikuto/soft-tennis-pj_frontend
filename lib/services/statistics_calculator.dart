@@ -1,8 +1,10 @@
 import 'package:soft_tennis_scoring/database/database_helper.dart';
+import 'package:soft_tennis_scoring/models/game_score.dart';
 import 'package:soft_tennis_scoring/models/match.dart';
 import 'package:soft_tennis_scoring/models/point_detail.dart';
 import 'package:soft_tennis_scoring/services/advanced_stats.dart';
 import 'package:soft_tennis_scoring/services/insight_engine.dart';
+import 'package:soft_tennis_scoring/utils/game_rules.dart';
 
 /// 統計の集計対象（ペア／学校・クラブ／個人）
 ///
@@ -22,36 +24,66 @@ class StatsSubject {
   /// 個人単位のときの所属（所属なしのときはnull）
   final String? playerClub;
 
-  StatsSubject._(this.view, this.name, this.playerName, this.playerClub);
+  /// ペア単位のときの、所属を除いたペア名（それ以外は表示名そのまま）
+  final String pairName;
+
+  /// ペア単位のときの所属（所属なしのときはnull）
+  final String? pairClub;
+
+  StatsSubject._(
+    this.view,
+    this.name,
+    this.playerName,
+    this.playerClub, {
+    String? pairName,
+    this.pairClub,
+  }) : pairName = pairName ?? name;
 
   /// 表示名から集計対象を組み立てる
   factory StatsSubject(int view, String name) {
-    if (view != 2) return StatsSubject._(view, name, null, null);
+    if (view == 1) return StatsSubject._(view, name, null, null);
 
-    // 個人単位は「山崎 (A高校)」または「山崎 (所属なし)」形式
-    if (name.contains(' (')) {
-      final parts = name.split(' (');
-      final club = parts[1].replaceAll(')', '');
-      return StatsSubject._(
-        view,
-        name,
-        parts[0],
-        club == '所属なし' ? null : club,
-      );
+    // ペア単位は「山崎・佐藤 (A高校)」または「山崎・佐藤」、
+    // 個人単位は「山崎 (A高校)」「山崎 (所属なし)」または旧形式の「山崎」
+    final (label, club) = _splitLabel(name);
+    if (view == 0) {
+      return StatsSubject._(view, name, null, null,
+          pairName: label, pairClub: club);
     }
-    // 旧形式（所属なしの選手名のみ）へのフォールバック
-    return StatsSubject._(view, name, name, null);
+    return StatsSubject._(view, name, label, club == '所属なし' ? null : club);
   }
 
-  /// ペア単位のときの、所属を除いたペア名
-  String get pairName => name.split(' (').first;
+  /// 「名前 (所属)」を名前と所属に分ける。所属が無ければ所属はnull。
+  ///
+  /// 所属名そのものに括弧が入ることがある（例:「B中 (女子)」「C高(男子)」）ので、
+  /// 末尾の「)」と対になる「(」を後ろから括弧を数えて探し、その外側だけを外す。
+  /// 以前は最初の「 (」で分けて「)」を全部消していたため所属名が崩れ、
+  /// その所属の試合が1件も一致せず統計が空になっていた。
+  static (String, String?) _splitLabel(String name) {
+    if (!name.endsWith(')')) return (name, null);
+    var depth = 0;
+    for (var j = name.length - 1; j > 0; j--) {
+      if (name[j] == ')') depth++;
+      if (name[j] == '(') depth--;
+      if (depth == 0) {
+        if (name[j - 1] != ' ') break;
+        return (
+          name.substring(0, j - 1),
+          name.substring(j + 1, name.length - 1),
+        );
+      }
+    }
+    // 括弧が対にならない所属名（「C高(男子」など）は最後の「 (」で分ける
+    final i = name.lastIndexOf(' (');
+    if (i < 0) return (name, null);
+    return (name.substring(0, i), name.substring(i + 2, name.length - 1));
+  }
 
   /// この試合が集計対象のものか
   bool covers(Match match) {
     switch (view) {
       case 0:
-        return '${match.team1Player1}・${match.team1Player2}' == pairName ||
-            '${match.team2Player1}・${match.team2Player2}' == pairName;
+        return _pairIsTeam1(match) || _pairIsTeam2(match);
       case 1:
         return match.team1Club == name || match.team2Club == name;
       default:
@@ -65,7 +97,7 @@ class StatsSubject {
   bool isTeam1(Match match) {
     switch (view) {
       case 0:
-        return '${match.team1Player1}・${match.team1Player2}' == pairName;
+        return _pairIsTeam1(match);
       case 1:
         return match.team1Club == name;
       default:
@@ -89,6 +121,20 @@ class StatsSubject {
         ? '$opponentPair ($opponentClub)'
         : opponentPair;
   }
+
+  /// ペア名と所属の両方が一致するか
+  ///
+  /// 個人単位と同じく所属まで見る。名前だけで見ると、別の学校に同じ名前の
+  /// ペアがいるとき、一覧では別々に並ぶのに統計は両方の試合が混ざる。
+  bool _matchesPair(String p1, String p2, String club) =>
+      '$p1・$p2' == pairName &&
+      (pairClub != null ? club == pairClub : club.isEmpty);
+
+  bool _pairIsTeam1(Match match) =>
+      _matchesPair(match.team1Player1, match.team1Player2, match.team1Club);
+
+  bool _pairIsTeam2(Match match) =>
+      _matchesPair(match.team2Player1, match.team2Player2, match.team2Club);
 
   bool _playerInTeam1(Match match) =>
       _matchesPlayer(match.team1Player1, match.team1Club) ||
@@ -164,6 +210,201 @@ class StatisticsResult {
   });
 }
 
+/// ゲーム単位の集計（ゲーム別勝率・デュース・サーブ／レシーブ・ファイナル）
+///
+/// データベースから切り離してあるのは、サーブ権未記録・ファイナルゲーム・
+/// デュースの判定をテストで固定できるようにするためです。試合ごとに
+/// [addMatch] を呼ぶと、その試合のゲームが集計に足されます。
+class GameTallies {
+  /// ゲーム番号ごとの勝ち数／本数
+  final Map<int, int> gameWins = {};
+  final Map<int, int> gameTotal = {};
+
+  int deuceWins = 0;
+  int deuceTotal = 0;
+  int serviceWins = 0;
+  int serviceTotal = 0;
+  int receiveWins = 0;
+  int receiveTotal = 0;
+  int finalGameWins = 0;
+  int finalGameTotal = 0;
+
+  /// 1試合分のゲームを集計に足す
+  ///
+  /// [gameCount] はその試合のゲーム数設定（5/7/9）、[isThisTeam1] は
+  /// 集計対象がその試合でチーム1側だったか。
+  void addMatch({
+    required int gameCount,
+    required List<GameScore> gameScores,
+    required bool isThisTeam1,
+  }) {
+    final completedGameScores =
+        gameScores.where((g) => g.winner != null).toList();
+
+    for (final gameScore in completedGameScores) {
+      final gameNum = gameScore.gameNumber;
+      final isWin = (isThisTeam1 && gameScore.winner == 'team1') ||
+          (!isThisTeam1 && gameScore.winner == 'team2');
+
+      gameTotal[gameNum] = (gameTotal[gameNum] ?? 0) + 1;
+      if (isWin) gameWins[gameNum] = (gameWins[gameNum] ?? 0) + 1;
+
+      // ファイナルゲーム判定は共通ルールに寄せる（記録画面・分析+も同じ関数を
+      // 使っている）。ここで同じ式を手書きすると、ゲーム数の設定が増えたときに
+      // 画面と統計で判定が食い違う。
+      // デュース判定がファイナルかどうかに依存するため、先に求めておく。
+      final isFinalGame = GameRules.isFinalGame(
+        gameCount: gameCount,
+        gameScores: completedGameScores,
+        gameNumber: gameNum,
+      );
+
+      // デュース判定も共通ルールに寄せる。通常のゲームは3-3から、ファイナル
+      // ゲームは6-6からがデュース。一律3点で見ると、7-3 や 7-5 のように
+      // 普通に決着したファイナルまでデュースとして数えてしまう。
+      if (GameRules.isDeuceGame(
+        team1Score: gameScore.team1Score,
+        team2Score: gameScore.team2Score,
+        isFinalGame: isFinalGame,
+      )) {
+        deuceTotal++;
+        if (isWin) deuceWins++;
+      }
+
+      if (isFinalGame) {
+        finalGameTotal++;
+        if (isWin) finalGameWins++;
+      }
+
+      // サーブ・レシーブ判定
+      // サーブ権が未記録（null）のゲームはどちらにも数えない。
+      // 「サーブでない＝レシーブ」とすると、未記録のゲームが全部レシーブ側に
+      // 入り、レシーブの本数と勝率が実際と食い違う（助言は本数で出す／出さないを
+      // 決めているため、材料が無いのに出てしまう）。
+      //
+      // ファイナルゲームも数えない。ファイナルは2ポイントごとにサーブ権が
+      // 交代するため「このゲームのサーブ側」が定まらず、記録側は1ポイント打つ
+      // たびに serviceTeam を今のサーバーで上書きしている。つまり保存されて
+      // いるのは最後のポイントを打った側で、どちらが入るかは最終スコア次第。
+      // ファイナルゲームの勝敗はファイナルゲーム勝率で別に数えている。
+      final serviceTeam = gameScore.serviceTeam;
+      if (serviceTeam == null || isFinalGame) continue;
+
+      final isService = (isThisTeam1 && serviceTeam == 'team1') ||
+          (!isThisTeam1 && serviceTeam == 'team2');
+      if (isService) {
+        serviceTotal++;
+        if (isWin) serviceWins++;
+      } else {
+        receiveTotal++;
+        if (isWin) receiveWins++;
+      }
+    }
+  }
+
+  /// ゲーム番号ごとの勝率（%）。本数が無いゲーム番号は含めない。
+  Map<int, double> get gameWinRates {
+    final rates = <int, double>{};
+    for (final entry in gameTotal.entries) {
+      if (entry.value > 0) {
+        rates[entry.key] = (gameWins[entry.key] ?? 0) / entry.value * 100;
+      }
+    }
+    return rates;
+  }
+
+  double get serviceWinRate =>
+      serviceTotal == 0 ? 0.0 : serviceWins / serviceTotal * 100;
+  double get receiveWinRate =>
+      receiveTotal == 0 ? 0.0 : receiveWins / receiveTotal * 100;
+  double get deuceWinRate =>
+      deuceTotal == 0 ? 0.0 : deuceWins / deuceTotal * 100;
+  double get finalGameWinRate =>
+      finalGameTotal == 0 ? 0.0 : finalGameWins / finalGameTotal * 100;
+}
+
+/// ポイント単位の集計（1stサーブ・ウィナー・自分のミス）
+///
+/// データベースから切り離してあるのは、個人単位の絞り込み（同姓の選手を
+/// 取り違えないための自チーム判定を含む）をテストで固定できるようにするため
+/// です。試合ごとに [addMatch] を呼ぶと、その試合のポイントが集計に足されます。
+class PointTallies {
+  int firstServeIn = 0;
+  int firstServeTotal = 0;
+  int firstServePointWins = 0;
+  int firstServePointTotal = 0;
+  int winnerCount = 0;
+  int myErrorCount = 0;
+
+  /// 1試合分のポイントを集計に足す
+  ///
+  /// [myTeam] は集計対象がその試合でいた側（'team1' / 'team2'）、
+  /// [targetPlayerName] は個人単位のときの選手名（ペア・学校単位ではnull）。
+  void addMatch({
+    required String myTeam,
+    required List<PointDetail> points,
+    String? targetPlayerName,
+  }) {
+    final opponentTeam = myTeam == 'team1' ? 'team2' : 'team1';
+
+    for (final point in points) {
+      // 1stサーブ統計
+      // 個人単位は本人が打ったサーブだけ、それ以外はチームのサーブを数える。
+      // 個人単位でも自チーム側かどうかを必ず見る。選手名だけで判定すると、
+      // 相手ペアに同姓の選手がいる試合で相手のサーブまで自分の本数に入る
+      // （集計対象の試合の選び方は所属まで見て区別しているのに、ポイント側は
+      // 名前しか持っていないため、ここで側を見ないと区別が消える）。
+      final countsAsMyServe = targetPlayerName != null
+          ? point.serverTeam == myTeam &&
+              point.serverPlayer == targetPlayerName
+          : point.serverTeam == myTeam;
+      if (countsAsMyServe) {
+        firstServeTotal++;
+        if (point.firstServeIn) {
+          firstServeIn++;
+          firstServePointTotal++;
+          if (point.pointWinner == myTeam) firstServePointWins++;
+        }
+      }
+
+      // ウィナー／エラー統計
+      if (targetPlayerName != null) {
+        // 個人単位: 本人が決めた／ミスしたものだけ。
+        // ここも側を見る。決めたポイントは自チームが取ったもの、ミスは相手が
+        // 取ったものに限る（同姓の相手を自分として数えないため）。
+        if (point.actionPlayer == targetPlayerName) {
+          if (point.pointType == PointType.winner &&
+              point.pointWinner == myTeam) {
+            winnerCount++;
+          }
+          if (point.pointType == PointType.opponentError &&
+              point.pointWinner == opponentTeam) {
+            myErrorCount++;
+          }
+        }
+      } else {
+        if (point.pointWinner == myTeam &&
+            point.pointType == PointType.winner) {
+          winnerCount++;
+        }
+        if (point.pointWinner == opponentTeam &&
+            point.pointType == PointType.opponentError) {
+          myErrorCount++;
+        }
+      }
+    }
+  }
+
+  /// 1stサーブ成功率（%）
+  double get firstServeInRate =>
+      firstServeTotal == 0 ? 0.0 : firstServeIn / firstServeTotal * 100;
+
+  /// 1stサーブが入ったときのポイント取得率（%）
+  double get firstServePointRate => firstServePointTotal == 0
+      ? 0.0
+      : firstServePointWins / firstServePointTotal * 100;
+}
+
 /// 保存済みの試合から統計を集計する
 ///
 /// 以前は統計画面の中で計算していましたが、試合を保存した直後に
@@ -180,16 +421,7 @@ class StatisticsCalculator {
         .toList();
 
     int wins = 0;
-    final gameWins = <int, int>{};
-    final gameTotal = <int, int>{};
-    int deuceWins = 0;
-    int deuceTotal = 0;
-    int serviceWins = 0;
-    int serviceTotal = 0;
-    int receiveWins = 0;
-    int receiveTotal = 0;
-    int finalGameWins = 0;
-    int finalGameTotal = 0;
+    final tallies = GameTallies();
     final matchRecords = <MatchRecord>[];
 
     for (final match in relevantMatches) {
@@ -209,68 +441,11 @@ class StatisticsCalculator {
 
       final gameScores =
           await DatabaseHelper.instance.getGameScoresByMatchId(match.id!);
-      final completedGameScores =
-          gameScores.where((g) => g.winner != null).toList();
-      // 勝利に必要なゲーム数（5ゲームマッチ→3、7ゲームマッチ→4、9ゲームマッチ→5）
-      final gamesToWin = (match.gameCount + 1) ~/ 2;
-
-      for (final gameScore in gameScores) {
-        if (gameScore.winner == null) continue;
-
-        final gameNum = gameScore.gameNumber;
-        final isWin = (isThisTeam1 && gameScore.winner == 'team1') ||
-            (!isThisTeam1 && gameScore.winner == 'team2');
-
-        gameTotal[gameNum] = (gameTotal[gameNum] ?? 0) + 1;
-        if (isWin) gameWins[gameNum] = (gameWins[gameNum] ?? 0) + 1;
-
-        // デュース判定（3-3以上で2ポイント差で決着）
-        final teamScore =
-            isThisTeam1 ? gameScore.team1Score : gameScore.team2Score;
-        final opponentScore =
-            isThisTeam1 ? gameScore.team2Score : gameScore.team1Score;
-        if (teamScore >= 3 && opponentScore >= 3) {
-          deuceTotal++;
-          if (isWin) deuceWins++;
-        }
-
-        // ファイナルゲーム判定
-        // 前のゲームまでで両者が「勝利必要数-1」勝なら、このゲームがファイナル
-        int team1GamesBefore = 0;
-        int team2GamesBefore = 0;
-        for (final gs in completedGameScores) {
-          if (gs.gameNumber >= gameNum) continue;
-          if (gs.winner == 'team1') {
-            team1GamesBefore++;
-          } else if (gs.winner == 'team2') {
-            team2GamesBefore++;
-          }
-        }
-        final isFinalGame = team1GamesBefore == gamesToWin - 1 &&
-            team2GamesBefore == gamesToWin - 1;
-        if (isFinalGame) {
-          finalGameTotal++;
-          if (isWin) finalGameWins++;
-        }
-
-        // サーブ・レシーブ判定
-        final isService = (isThisTeam1 && gameScore.serviceTeam == 'team1') ||
-            (!isThisTeam1 && gameScore.serviceTeam == 'team2');
-        if (isService) {
-          serviceTotal++;
-          if (isWin) serviceWins++;
-        } else {
-          receiveTotal++;
-          if (isWin) receiveWins++;
-        }
-      }
-    }
-
-    final gameWinRates = <int, double>{};
-    for (int i = 1; i <= 9; i++) {
-      if (gameTotal.containsKey(i)) {
-        gameWinRates[i] = (gameWins[i] ?? 0) / gameTotal[i]! * 100;
-      }
+      tallies.addMatch(
+        gameCount: match.gameCount,
+        gameScores: gameScores,
+        isThisTeam1: isThisTeam1,
+      );
     }
 
     final detailed = await _calculateDetailed(subject, relevantMatches);
@@ -279,27 +454,31 @@ class StatisticsCalculator {
     final monthlyWinRates = TrendStats.monthly(matchRecords);
     final opponentRecords = TrendStats.opponents(matchRecords);
 
-    final winRate =
-        relevantMatches.isEmpty ? 0.0 : wins / relevantMatches.length * 100;
-    final serviceWinRate =
-        serviceTotal == 0 ? 0.0 : serviceWins / serviceTotal * 100;
-    final receiveWinRate =
-        receiveTotal == 0 ? 0.0 : receiveWins / receiveTotal * 100;
-    final deuceWinRate = deuceTotal == 0 ? 0.0 : deuceWins / deuceTotal * 100;
-    final finalGameWinRate =
-        finalGameTotal == 0 ? 0.0 : finalGameWins / finalGameTotal * 100;
+    // 勝率の母数は「勝敗が決まった試合」だけ。途中終了でゲーム数が並んだ試合は
+    // winner が null のまま完了扱いになるため、分子に入らない試合を分母に含めると
+    // 勝率が実際より低く出る（勝率推移カードも同じ母数で集計している）。
+    final decidedMatches = matchRecords.length;
+    final winRate = decidedMatches == 0 ? 0.0 : wins / decidedMatches * 100;
+    final serviceWinRate = tallies.serviceWinRate;
+    final receiveWinRate = tallies.receiveWinRate;
+    final deuceWinRate = tallies.deuceWinRate;
+    final finalGameWinRate = tallies.finalGameWinRate;
+    final serviceTotal = tallies.serviceTotal;
+    final receiveTotal = tallies.receiveTotal;
+    final deuceTotal = tallies.deuceTotal;
+    final finalGameTotal = tallies.finalGameTotal;
 
     return StatisticsResult(
       totalMatches: relevantMatches.length,
       winRate: winRate,
-      gameWinRates: gameWinRates,
+      gameWinRates: tallies.gameWinRates,
       deuceWinRate: deuceWinRate,
-      deuceWins: deuceWins,
-      deuceLosses: deuceTotal - deuceWins,
+      deuceWins: tallies.deuceWins,
+      deuceLosses: deuceTotal - tallies.deuceWins,
       serviceWinRate: serviceWinRate,
       receiveWinRate: receiveWinRate,
       finalGameWinRate: finalGameWinRate,
-      finalGameWins: finalGameWins,
+      finalGameWins: tallies.finalGameWins,
       finalGameTotal: finalGameTotal,
       recentResults: recentResults,
       monthlyWinRates: monthlyWinRates,
@@ -311,7 +490,8 @@ class StatisticsCalculator {
       myErrorCount: detailed.myErrorCount,
       advancedPointStats: detailed.advancedStats,
       insightInput: InsightInput(
-        totalMatches: relevantMatches.length,
+        // 助言側は勝率と組で見るので、母数も勝率と同じ「勝敗が決まった試合」に揃える
+        totalMatches: decidedMatches,
         winRate: winRate,
         recentResults: recentResults,
         serviceWinRate: serviceWinRate,
@@ -336,12 +516,7 @@ class StatisticsCalculator {
     StatsSubject subject,
     List<Match> relevantMatches,
   ) async {
-    int firstServeInCount = 0;
-    int firstServeTotalCount = 0;
-    int firstServePointWinCount = 0;
-    int firstServePointTotalCount = 0;
-    int winnerCount = 0;
-    int myErrorCount = 0;
+    final tallies = PointTallies();
     bool hasData = false;
     final advancedStats = AdvancedPointStats();
 
@@ -359,7 +534,6 @@ class StatisticsCalculator {
 
       final isThisTeam1 = subject.isTeam1(match);
       final myTeam = isThisTeam1 ? 'team1' : 'team2';
-      final opponentTeam = isThisTeam1 ? 'team2' : 'team1';
 
       // ゲームポイント判定にゲームスコアが要る
       final matchGameScores =
@@ -371,52 +545,20 @@ class StatisticsCalculator {
         gameCount: match.gameCount,
       );
 
-      for (final point in pointDetails) {
-        // 1stサーブ統計
-        // 個人単位は本人が打ったサーブだけ、それ以外はチームのサーブを数える
-        final countsAsMyServe = targetPlayerName != null
-            ? point.serverPlayer == targetPlayerName
-            : point.serverTeam == myTeam;
-        if (countsAsMyServe) {
-          firstServeTotalCount++;
-          if (point.firstServeIn) {
-            firstServeInCount++;
-            firstServePointTotalCount++;
-            if (point.pointWinner == myTeam) firstServePointWinCount++;
-          }
-        }
-
-        // ウィナー／エラー統計
-        if (targetPlayerName != null) {
-          // 個人単位: 本人が決めた／ミスしたものだけ
-          if (point.actionPlayer == targetPlayerName) {
-            if (point.pointType == PointType.winner) winnerCount++;
-            if (point.pointType == PointType.opponentError) myErrorCount++;
-          }
-        } else {
-          if (point.pointWinner == myTeam &&
-              point.pointType == PointType.winner) {
-            winnerCount++;
-          }
-          if (point.pointWinner == opponentTeam &&
-              point.pointType == PointType.opponentError) {
-            myErrorCount++;
-          }
-        }
-      }
+      tallies.addMatch(
+        myTeam: myTeam,
+        points: pointDetails,
+        targetPlayerName: targetPlayerName,
+      );
     }
 
     return _DetailedStats(
       hasPointDetails: hasData,
-      firstServeInRate: firstServeTotalCount == 0
-          ? 0.0
-          : firstServeInCount / firstServeTotalCount * 100,
-      firstServeTotal: firstServeTotalCount,
-      firstServePointRate: firstServePointTotalCount == 0
-          ? 0.0
-          : firstServePointWinCount / firstServePointTotalCount * 100,
-      winnerCount: winnerCount,
-      myErrorCount: myErrorCount,
+      firstServeInRate: tallies.firstServeInRate,
+      firstServeTotal: tallies.firstServeTotal,
+      firstServePointRate: tallies.firstServePointRate,
+      winnerCount: tallies.winnerCount,
+      myErrorCount: tallies.myErrorCount,
       advancedStats: advancedStats,
     );
   }

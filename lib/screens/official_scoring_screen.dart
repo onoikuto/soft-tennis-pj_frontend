@@ -503,23 +503,14 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
       team2Score++;
     }
     
-    // ゲームの勝敗判定
-    String? winner;
-    if (isFinalGame) {
-      // ファイナルゲーム: 先に7ポイント取った方が勝ち、デュースあり（2ポイント差が必要）
-      if (team1Score >= 7 && team1Score - team2Score >= 2) {
-        winner = 'team1';
-      } else if (team2Score >= 7 && team2Score - team1Score >= 2) {
-        winner = 'team2';
-      }
-    } else {
-      // 通常のゲーム: 4ポイント先取、デュースあり（2ポイント差が必要）
-      if (team1Score >= 4 && team1Score - team2Score >= 2) {
-        winner = 'team1';
-      } else if (team2Score >= 4 && team2Score - team1Score >= 2) {
-        winner = 'team2';
-      }
-    }
+    // ゲームの勝敗判定（通常4ポイント先取・ファイナル7ポイント先取、どちらも2点差）
+    // 判定は共通ルールに寄せる。ここに同じ式を手書きすると、先取点数を直したときに
+    // 画面と統計で食い違う。
+    final winner = GameRules.determineGameWinner(
+      team1Score: team1Score,
+      team2Score: team2Score,
+      isFinalGame: isFinalGame,
+    );
 
     // サーブ権の決定
     // ソフトテニスでは、ゲームごとにサーブ権が交代する
@@ -608,18 +599,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
         });
         // マッチを完了状態に更新
         if (_match != null) {
-          final updatedMatch = Match(
-            id: _match!.id,
-            tournamentName: _match!.tournamentName,
-            team1Player1: _match!.team1Player1,
-            team1Player2: _match!.team1Player2,
-            team1Club: _match!.team1Club,
-            team2Player1: _match!.team2Player1,
-            team2Player2: _match!.team2Player2,
-            team2Club: _match!.team2Club,
-            gameCount: _match!.gameCount,
-            firstServe: _match!.firstServe,
-            createdAt: _match!.createdAt,
+          final updatedMatch = _match!.copyWith(
             completedAt: DateTime.now(),
             winner: matchWinner, // 勝利チームを設定
           );
@@ -791,25 +771,13 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
         team2Score--;
       }
 
-      // 勝敗を再判定
-      String? winner;
+      // 勝敗を再判定（判定は共通ルールに寄せる）
       final isFinalGame = _isFinalGame(lastGame.gameNumber);
-      
-      if (isFinalGame) {
-        // ファイナルゲーム: 先に7ポイント取った方が勝ち、デュースあり（2ポイント差が必要）
-        if (team1Score >= 7 && team1Score - team2Score >= 2) {
-          winner = 'team1';
-        } else if (team2Score >= 7 && team2Score - team1Score >= 2) {
-          winner = 'team2';
-        }
-      } else {
-        // 通常のゲーム: 4ポイント先取、デュースあり（2ポイント差が必要）
-        if (team1Score >= 4 && team1Score - team2Score >= 2) {
-          winner = 'team1';
-        } else if (team2Score >= 4 && team2Score - team1Score >= 2) {
-          winner = 'team2';
-        }
-      }
+      final winner = GameRules.determineGameWinner(
+        team1Score: team1Score,
+        team2Score: team2Score,
+        isFinalGame: isFinalGame,
+      );
 
       // サーブ権を計算（ファイナルゲームの場合は正しく戻す）
       String? serviceTeam;
@@ -863,19 +831,11 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     final matchWinner = _checkMatchWinner();
     if (matchWinner == null && _match != null && _match!.completedAt != null) {
       // 試合が終了していない状態に戻った場合、completedAtをクリア
-      final updatedMatch = Match(
-        id: _match!.id,
-        tournamentName: _match!.tournamentName,
-        team1Player1: _match!.team1Player1,
-        team1Player2: _match!.team1Player2,
-        team1Club: _match!.team1Club,
-        team2Player1: _match!.team2Player1,
-        team2Player2: _match!.team2Player2,
-        team2Club: _match!.team2Club,
-        gameCount: _match!.gameCount,
-        firstServe: _match!.firstServe,
-        createdAt: _match!.createdAt,
-        completedAt: null, // 試合を進行中に戻す
+      // 試合を進行中に戻す。勝者も一緒に消す（元の書き方でも winner を
+      // 渡していなかったため null になっていた。挙動は同じ）
+      final updatedMatch = _match!.copyWith(
+        clearCompletedAt: true,
+        clearWinner: true,
       );
       await DatabaseHelper.instance.updateMatch(updatedMatch);
       
@@ -1023,8 +983,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
       }
       
       // マッチ情報を更新
-      final updatedMatch = Match(
-        id: _match!.id,
+      final updatedMatch = _match!.copyWith(
         tournamentName: result['tournamentName'] as String,
         team1Player1: newTeam1Player1,
         team1Player2: newTeam1Player2,
@@ -1032,11 +991,9 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
         team2Player1: newTeam2Player1,
         team2Player2: newTeam2Player2,
         team2Club: result['team2Club'] as String,
-        gameCount: _match!.gameCount,
         firstServe: result['firstServe'] as String?,
-        createdAt: _match!.createdAt,
-        completedAt: _match!.completedAt,
-        winner: _match!.winner,
+        // 編集画面で先サーブを未設定に戻した場合は、元の値を残さず消す
+        clearFirstServe: result['firstServe'] == null,
       );
       await DatabaseHelper.instance.updateMatch(updatedMatch);
       
@@ -1453,20 +1410,10 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
                             }
                             // 同点の場合はnull（引き分け扱い）
                             
-                            final updatedMatch = Match(
-                              id: _match!.id,
-                              tournamentName: _match!.tournamentName,
-                              team1Player1: _match!.team1Player1,
-                              team1Player2: _match!.team1Player2,
-                              team1Club: _match!.team1Club,
-                              team2Player1: _match!.team2Player1,
-                              team2Player2: _match!.team2Player2,
-                              team2Club: _match!.team2Club,
-                              gameCount: _match!.gameCount,
-                              firstServe: _match!.firstServe,
-                              createdAt: _match!.createdAt,
+                            final updatedMatch = _match!.copyWith(
                               completedAt: DateTime.now(),
-                              winner: matchWinner, // 勝利チームを設定
+                              winner: matchWinner, // 同点なら null（引き分け）
+                              clearWinner: matchWinner == null,
                             );
                             await DatabaseHelper.instance.updateMatch(updatedMatch);
                             // 試合が1つ増えたので、AI分析を作り直す予約を入れる

@@ -143,6 +143,52 @@ class Match {
     return team2Club.isNotEmpty ? '$players ($team2Club)' : players;
   }
 
+  /// 一部の項目だけを差し替えた写しを作る
+  ///
+  /// 渡さなかった項目は元の値がそのまま残ります。全項目を書き写す必要が
+  /// なくなるため、項目が増えたときの写し忘れが起きません。
+  /// [firstServe] [completedAt] [winner] は null を入れたい場面（試合を進行中に
+  /// 戻す、先サーブを未設定に戻す）があるため、差し替えの有無をフラグで
+  /// 区別します。
+  Match copyWith({
+    int? id,
+    String? tournamentName,
+    String? team1Player1,
+    String? team1Player2,
+    String? team1Club,
+    String? team2Player1,
+    String? team2Player2,
+    String? team2Club,
+    int? gameCount,
+    String? firstServe,
+    bool clearFirstServe = false,
+    DateTime? createdAt,
+    DateTime? completedAt,
+    bool clearCompletedAt = false,
+    String? winner,
+    bool clearWinner = false,
+  }) {
+    return Match(
+      id: id ?? this.id,
+      tournamentName: tournamentName ?? this.tournamentName,
+      team1Player1: team1Player1 ?? this.team1Player1,
+      team1Player2: team1Player2 ?? this.team1Player2,
+      team1Club: team1Club ?? this.team1Club,
+      team2Player1: team2Player1 ?? this.team2Player1,
+      team2Player2: team2Player2 ?? this.team2Player2,
+      team2Club: team2Club ?? this.team2Club,
+      gameCount: gameCount ?? this.gameCount,
+      firstServe: clearFirstServe ? null : (firstServe ?? this.firstServe),
+      createdAt: createdAt ?? this.createdAt,
+      completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
+      winner: clearWinner ? null : (winner ?? this.winner),
+    );
+  }
+
   /// 試合が完了しているかどうかを判定
-  bool get isCompleted => completedAt != null && winner != null;
+  ///
+  /// 「終了／進行中」の表示や統計の集計対象は、どこも completedAt だけで
+  /// 判定しています。ゲーム数が並んで途中終了した試合は winner が null の
+  /// まま完了扱いになるため、winner まで条件に入れると画面と食い違います。
+  bool get isCompleted => completedAt != null;
 }

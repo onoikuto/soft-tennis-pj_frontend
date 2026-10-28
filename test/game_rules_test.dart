@@ -79,4 +79,90 @@ void main() {
       );
     });
   });
+
+  group('requiredPointsToWinGame', () {
+    test('通常は4ポイント、ファイナルは7ポイント', () {
+      expect(GameRules.requiredPointsToWinGame(isFinalGame: false), 4);
+      expect(GameRules.requiredPointsToWinGame(isFinalGame: true), 7);
+    });
+  });
+
+  group('determineGameWinner', () {
+    test('通常のゲームは4ポイント先取・2点差で決着', () {
+      expect(
+        GameRules.determineGameWinner(
+            team1Score: 4, team2Score: 1, isFinalGame: false),
+        'team1',
+      );
+      expect(
+        GameRules.determineGameWinner(
+            team1Score: 1, team2Score: 4, isFinalGame: false),
+        'team2',
+      );
+      // 4-3 はアドバンテージなので未決着
+      expect(
+        GameRules.determineGameWinner(
+            team1Score: 4, team2Score: 3, isFinalGame: false),
+        isNull,
+      );
+    });
+
+    test('ファイナルゲームは4-2では決着しない', () {
+      expect(
+        GameRules.determineGameWinner(
+            team1Score: 4, team2Score: 2, isFinalGame: true),
+        isNull,
+      );
+      expect(
+        GameRules.determineGameWinner(
+            team1Score: 7, team2Score: 5, isFinalGame: true),
+        'team1',
+      );
+      // 7-6 は2点差がないので未決着
+      expect(
+        GameRules.determineGameWinner(
+            team1Score: 7, team2Score: 6, isFinalGame: true),
+        isNull,
+      );
+    });
+
+    test('0-0は未決着', () {
+      expect(
+        GameRules.determineGameWinner(
+            team1Score: 0, team2Score: 0, isFinalGame: false),
+        isNull,
+      );
+    });
+  });
+
+  group('isDeuceGame', () {
+    test('通常のゲームは3-3からデュース', () {
+      expect(
+        GameRules.isDeuceGame(team1Score: 5, team2Score: 3, isFinalGame: false),
+        isTrue,
+      );
+      expect(
+        GameRules.isDeuceGame(team1Score: 4, team2Score: 2, isFinalGame: false),
+        isFalse,
+      );
+    });
+
+    test('ファイナルゲームは6-6からデュース', () {
+      expect(
+        GameRules.isDeuceGame(team1Score: 8, team2Score: 6, isFinalGame: true),
+        isTrue,
+      );
+    });
+
+    test('7-3や7-5で決着したファイナルはデュースではない', () {
+      expect(
+        GameRules.isDeuceGame(team1Score: 7, team2Score: 3, isFinalGame: true),
+        isFalse,
+      );
+      expect(
+        GameRules.isDeuceGame(team1Score: 7, team2Score: 5, isFinalGame: true),
+        isFalse,
+      );
+    });
+  });
 }
