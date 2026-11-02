@@ -96,7 +96,8 @@ class BackupScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  '前回のバックアップ: 2023/10/27 14:30',
+                  // バックアップ機能が未実装のため、記録はまだ無い
+                  '前回のバックアップ: なし',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,

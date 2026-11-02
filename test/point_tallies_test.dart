@@ -67,24 +67,54 @@ void main() {
             _point(
                 serverTeam: 'team1',
                 pointWinner: 'team2',
-                pointType: PointType.winner),
+                pointType: PointType.winner,
+                actionPlayer: '佐藤'),
             _point(
                 serverTeam: 'team1',
                 pointWinner: 'team1',
-                pointType: PointType.winner),
+                pointType: PointType.winner,
+                actionPlayer: '山崎'),
             _point(
                 serverTeam: 'team1',
                 pointWinner: 'team1',
-                pointType: PointType.opponentError),
+                pointType: PointType.opponentError,
+                actionPlayer: '佐藤'),
             _point(
                 serverTeam: 'team1',
                 pointWinner: 'team2',
-                pointType: PointType.opponentError),
+                pointType: PointType.opponentError,
+                actionPlayer: '山崎'),
           ],
         );
 
       expect(tallies.winnerCount, 1);
       expect(tallies.myErrorCount, 1);
+    });
+
+    test('簡易入力のポイント（選手未記録）はミスにもウィナーにも数えない', () {
+      // 詳細入力モードOFFの点は opponent_error・actionPlayer=null で保存される
+      final tallies = PointTallies()
+        ..addMatch(
+          myTeam: 'team1',
+          points: [
+            _point(
+                serverTeam: 'team1',
+                firstServeIn: true,
+                pointWinner: 'team2',
+                pointType: PointType.opponentError),
+            _point(
+                serverTeam: 'team1',
+                firstServeIn: false,
+                pointWinner: 'team1',
+                pointType: PointType.opponentError),
+          ],
+        );
+
+      expect(tallies.myErrorCount, 0);
+      expect(tallies.winnerCount, 0);
+      // 1stサーブはメイン画面で選んだ値なので、簡易入力でも数える
+      expect(tallies.firstServeTotal, 2);
+      expect(tallies.firstServeIn, 1);
     });
 
     test('複数試合が足し合わされる', () {

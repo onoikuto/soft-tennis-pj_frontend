@@ -382,7 +382,12 @@ class PointTallies {
             myErrorCount++;
           }
         }
-      } else {
+      } else if (point.actionPlayer != null) {
+        // ペア・学校単位: 打った選手が記録されたポイントだけを数える。
+        // 簡易入力（詳細入力モードOFF）のポイントは「一つ戻る」用に
+        // pointType='opponent_error'・actionPlayer=null の仮の値で保存される。
+        // 種類で判定するだけだと、簡易入力の失点が全部「自分のミス」に入る。
+        // 詳細入力は必ず選手を選ぶので、actionPlayer の有無で区別できる。
         if (point.pointWinner == myTeam &&
             point.pointType == PointType.winner) {
           winnerCount++;

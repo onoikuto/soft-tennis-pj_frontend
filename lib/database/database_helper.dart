@@ -81,6 +81,9 @@ class DatabaseHelper {
     return await openDatabase(
       path,
       version: 10, // データベースバージョン（スキーマ変更時に増加）
+      // SQLiteは外部キーが既定で無効。これが無いと ON DELETE CASCADE が効かず、
+      // 試合を消してもセット・ゲーム・ポイント詳細が残り続ける
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: DatabaseSchema.createDB,
       onUpgrade: DatabaseSchema.onUpgrade,
     );
