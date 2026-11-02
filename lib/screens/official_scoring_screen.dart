@@ -7,6 +7,7 @@ import 'package:soft_tennis_scoring/services/live_coach_service.dart';
 import 'package:soft_tennis_scoring/services/advanced_stats.dart';
 import 'package:soft_tennis_scoring/services/pair_report.dart';
 import 'package:soft_tennis_scoring/services/statistics_calculator.dart';
+import 'package:soft_tennis_scoring/services/review_prompt_service.dart';
 import 'package:soft_tennis_scoring/models/match.dart';
 import 'package:soft_tennis_scoring/models/game_score.dart';
 import 'package:soft_tennis_scoring/models/point_detail.dart';
@@ -609,6 +610,8 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
           await AiInsightService.scheduleGenerationAfterMatchSaved();
           // この試合だけの振り返りをその場で見せる
           await _showMatchReport();
+          // 最後まで記録できた直後に、節目の試合数なら評価をお願いする
+          await ReviewPromptService.maybeAskAfterMatchCompleted();
         }
       } else {
         // 試合が続行する場合、次のゲームの先サーブを表示するために
