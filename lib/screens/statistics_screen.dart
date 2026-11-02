@@ -762,83 +762,85 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
-                    // リスト
-                    Container(
-                      constraints: const BoxConstraints(maxHeight: 300),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: const Color(0xFFFAFAFA),
-                      ),
-                      child: _filteredItems.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Center(
-                                child: Text(
-                                  '検索結果がありません',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.grey[500],
+                    // リスト（キーボードが出たときは残りの高さまで縮める。固定の300だと押されてはみ出す）
+                    Flexible(
+                      child: Container(
+                        constraints: const BoxConstraints(maxHeight: 300),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          color: const Color(0xFFFAFAFA),
+                        ),
+                        child: _filteredItems.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Center(
+                                  child: Text(
+                                    '検索結果がありません',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.grey[500],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            )
-                          : ClipRRect(
-                              borderRadius: BorderRadius.circular(14),
-                              child: ListView.builder(
-                                shrinkWrap: true,
-                                itemCount: _filteredItems.length,
-                                itemBuilder: (context, index) {
-                                  final item = _filteredItems[index];
-                                  final isSelected = _selectedPair == item;
-                                  return InkWell(
-                                    onTap: () {
-                                      Navigator.pop(context, item);
-                                    },
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                      decoration: BoxDecoration(
-                                        color: isSelected ? const Color(0xFFF5F7FA) : Colors.white,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: isSelected
-                                            ? Border.all(color: Colors.grey[300]!, width: 1)
-                                            : null,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              item,
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: isSelected ? FontWeight.w500 : FontWeight.normal,
-                                                color: isSelected
-                                                    ? const Color(0xFF555555)
-                                                    : const Color(0xFF666666),
+                              )
+                            : ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: ListView.builder(
+                                  shrinkWrap: true,
+                                  itemCount: _filteredItems.length,
+                                  itemBuilder: (context, index) {
+                                    final item = _filteredItems[index];
+                                    final isSelected = _selectedPair == item;
+                                    return InkWell(
+                                      onTap: () {
+                                        Navigator.pop(context, item);
+                                      },
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Container(
+                                        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                        decoration: BoxDecoration(
+                                          color: isSelected ? const Color(0xFFF5F7FA) : Colors.white,
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: isSelected
+                                              ? Border.all(color: Colors.grey[300]!, width: 1)
+                                              : null,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                item,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: isSelected ? FontWeight.w500 : FontWeight.normal,
+                                                  color: isSelected
+                                                      ? const Color(0xFF555555)
+                                                      : const Color(0xFF666666),
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                          if (isSelected)
-                                            Container(
-                                              padding: const EdgeInsets.all(5),
-                                              decoration: BoxDecoration(
-                                                color: Colors.grey[200],
-                                                borderRadius: BorderRadius.circular(6),
+                                            if (isSelected)
+                                              Container(
+                                                padding: const EdgeInsets.all(5),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.grey[200],
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                child: Icon(
+                                                  Icons.check,
+                                                  color: Colors.grey[700],
+                                                  size: 16,
+                                                ),
                                               ),
-                                              child: Icon(
-                                                Icons.check,
-                                                color: Colors.grey[700],
-                                                size: 16,
-                                              ),
-                                            ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                },
+                                    );
+                                  },
+                                ),
                               ),
-                            ),
+                      ),
                     ),
                   ],
                 ),
