@@ -25,7 +25,6 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
   
   List<Map<String, dynamic>> _players = [];
   List<String> _clubs = [];
-  bool _isLoadingData = false;
 
   @override
   void initState() {
@@ -34,17 +33,17 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoadingData = true);
     try {
       final players = await DatabaseHelper.instance.getAllPlayers();
       final clubs = await DatabaseHelper.instance.getAllClubs();
+      // 読み込み中に画面を閉じると、破棄済みの画面を更新して例外になる
+      if (!mounted) return;
       setState(() {
         _players = players;
         _clubs = clubs;
-        _isLoadingData = false;
       });
     } catch (e) {
-      setState(() => _isLoadingData = false);
+      // 候補が出ないだけで入力はできるので、空のまま続ける
     }
   }
 
@@ -567,7 +566,6 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
     required List<String> options,
     bool isRequired = false,
     String? errorMessage,
-    TextEditingController? clubController,
     VoidCallback? onChanged,
   }) {
     return Autocomplete<String>(

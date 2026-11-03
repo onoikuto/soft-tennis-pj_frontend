@@ -411,7 +411,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     final totalPointsBefore = team1Score + team2Score;
     
     // 現在のサーバー選手を計算（ポイント追加前）
-    String? currentServerPlayer;
+    final String currentServerPlayer;
     if (currentGameScore == null) {
       // 新しいゲームの場合、最初のサーバーを決定
       String? previousGameServiceTeam;
@@ -443,7 +443,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
 
     // 詳細入力モードがONの場合、詳細入力ダイアログを表示
     if (_detailMode) {
-      final pointDetail = await _showPointDetailDialog(team, currentServerPlayer ?? '', _firstServeIn);
+      final pointDetail = await _showPointDetailDialog(team, currentServerPlayer, _firstServeIn);
       if (pointDetail == null) {
         // キャンセルされた場合は何もしない
         return;

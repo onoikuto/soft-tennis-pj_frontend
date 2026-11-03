@@ -21,7 +21,6 @@ class _NewMatchScreenState extends State<NewMatchScreen> {
 
   List<String> _playerNames = [];
   List<String> _clubs = [];
-  bool _isLoading = false;
 
   @override
   void initState() {
@@ -30,17 +29,17 @@ class _NewMatchScreenState extends State<NewMatchScreen> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
     try {
       final players = await DatabaseHelper.instance.getAllPlayerNames();
       final clubs = await DatabaseHelper.instance.getAllClubs();
+      // 読み込み中に画面を閉じると、破棄済みの画面を更新して例外になる
+      if (!mounted) return;
       setState(() {
         _playerNames = players;
         _clubs = clubs;
-        _isLoading = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
+      // 候補が出ないだけで入力はできるので、空のまま続ける
     }
   }
 
