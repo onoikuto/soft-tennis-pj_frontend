@@ -60,7 +60,7 @@ class _HomeContent extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 2.5,
-                color: const Color(0xFF888888).withOpacity(0.7),
+                color: const Color(0xFF888888).withValues(alpha: 0.7),
               ),
             ),
           ),

@@ -8,6 +8,7 @@ import 'package:soft_tennis_scoring/services/advanced_stats.dart';
 import 'package:soft_tennis_scoring/services/pair_report.dart';
 import 'package:soft_tennis_scoring/services/statistics_calculator.dart';
 import 'package:soft_tennis_scoring/services/review_prompt_service.dart';
+import 'package:soft_tennis_scoring/utils/single_flight.dart';
 import 'package:soft_tennis_scoring/models/match.dart';
 import 'package:soft_tennis_scoring/models/game_score.dart';
 import 'package:soft_tennis_scoring/models/point_detail.dart';
@@ -49,6 +50,12 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
   /// いま表示しているゲームごとの振り返り（未表示のときnull）
   GameReportMessage? _gameReport;
 
+  /// 得点と「一つ戻る」の保存を同時に走らせないための門番
+  ///
+  /// 保存中に次の操作を受けると、古い点数をもとに書き込んでしまい、
+  /// 点数とポイント詳細の本数がずれたまま残ります。
+  final SingleFlight _scoreUpdate = SingleFlight();
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +73,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
   /// 詳細入力モード設定を読み込む
   Future<void> _loadDetailModeSetting() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       // 分析+は無料で使える（課金対象は統計画面だけ）
       _detailMode = prefs.getBool('detail_mode') ?? false;
@@ -184,7 +192,8 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
         await DatabaseHelper.instance.getGameScoresByMatchId(widget.matchId);
     final pointDetails =
         await DatabaseHelper.instance.getPointDetailsByMatchId(widget.matchId);
-    
+
+    if (!mounted) return;
     setState(() {
       _match = match;
       _gameScores = gameScores;
@@ -375,7 +384,10 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     return _getCurrentServerPlayer(firstServerPlayer, totalPoints, isFinalGame);
   }
 
-  Future<void> _addPoint(String team) async {
+  Future<void> _addPoint(String team) =>
+      _scoreUpdate.run(() => _recordPoint(team));
+
+  Future<void> _recordPoint(String team) async {
     if (_match == null) return;
 
     // 現在のゲームのスコアを取得
@@ -711,7 +723,9 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     return true;
   }
 
-  Future<void> _undoLastPoint() async {
+  Future<void> _undoLastPoint() => _scoreUpdate.run(_removeLastPoint);
+
+  Future<void> _removeLastPoint() async {
     if (_gameScores.isEmpty) return;
 
     final lastGame = _gameScores.last;

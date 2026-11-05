@@ -15,7 +15,7 @@ class SimpleBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.95),
+        color: Colors.white.withValues(alpha: 0.95),
         border: Border(
           top: BorderSide(color: const Color(0xFFE0E0E0), width: 0.5),
         ),

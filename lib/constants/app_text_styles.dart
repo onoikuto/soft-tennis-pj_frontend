@@ -39,7 +39,7 @@ class AppTextStyles {
 
   // 大きなプライマリボタンサブタイトル
   static TextStyle largePrimaryButtonSubtitle = TextStyle(
-    color: Colors.white.withOpacity(0.7),
+    color: Colors.white.withValues(alpha: 0.7),
     fontSize: 11,
     letterSpacing: 2.4,
     fontWeight: FontWeight.w500,
