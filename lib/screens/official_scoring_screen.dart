@@ -186,6 +186,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
   }
 
   Future<void> _loadMatchData() async {
+    if (!mounted) return;
     setState(() => _isLoading = true);
     final match = await DatabaseHelper.instance.getMatch(widget.matchId);
     final gameScores =
@@ -504,9 +505,12 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
       );
       
       await DatabaseHelper.instance.insertPointDetail(simplePointDetail);
-      setState(() {
-        _pointDetails.add(simplePointDetail);
-      });
+      // 画面を閉じていても、点数の保存までは続ける（点数と記録をずらさない）
+      if (mounted) {
+        setState(() {
+          _pointDetails.add(simplePointDetail);
+        });
+      }
     }
 
     // ポイントを加算
@@ -636,7 +640,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
           }
         }
         
-        if (!hasIncompleteGame) {
+        if (!hasIncompleteGame && mounted) {
           // 全てのゲームが完了している場合、次のゲーム番号に進む
           setState(() {
             if (_gameScores.isNotEmpty) {
@@ -710,31 +714,22 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
   }
 
   /// 一つ戻るボタンが有効かどうかを判定
-  bool _canUndo() {
-    if (_gameScores.isEmpty) return false;
-    
-    final lastGame = _gameScores.last;
-    
-    // 0-0の場合は戻せない
-    if (lastGame.team1Score == 0 && lastGame.team2Score == 0) {
-      return false;
-    }
-    
-    return true;
-  }
+  bool _canUndo() => GameRules.lastGameWithPoints(_gameScores) != null;
 
   Future<void> _undoLastPoint() => _scoreUpdate.run(_removeLastPoint);
 
   Future<void> _removeLastPoint() async {
-    if (_gameScores.isEmpty) return;
+    // 戻せる点が無い場合は何もしない（試合の最初）
+    final lastGame = GameRules.lastGameWithPoints(_gameScores);
+    if (lastGame == null) return;
 
-    final lastGame = _gameScores.last;
-    
-    // 0-0の場合は何もしない（試合の最初）
-    if (lastGame.team1Score == 0 && lastGame.team2Score == 0) {
-      return;
+    // 1.0.5 までに残った 0-0 の行は、前のゲームへ戻るので片付ける
+    for (var score in _gameScores) {
+      if (score.gameNumber > lastGame.gameNumber) {
+        await DatabaseHelper.instance.deleteGameScore(score.id!);
+      }
     }
-    
+
     // 最後のポイントを取ったチームを特定（ポイント詳細から取得）
     String? lastPointWinner;
     if (_pointDetails.isNotEmpty) {
@@ -766,28 +761,30 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     // 最後のポイント詳細を削除
     if (_pointDetails.isNotEmpty) {
       await DatabaseHelper.instance.deleteLastPointDetail(widget.matchId);
-      setState(() {
-        _pointDetails.removeLast();
-      });
+      // 画面を閉じていても、点数の書き戻しまでは続ける（点数と記録をずらさない）
+      if (mounted) {
+        setState(() {
+          _pointDetails.removeLast();
+        });
+      }
     }
 
-    if (lastGame.team1Score == 0 && lastGame.team2Score == 0) {
-      // ゲームが空の場合は削除
+    // 最後のポイントを削除（最後にポイントを取ったチームから1ポイント減らす）
+    int team1Score = lastGame.team1Score;
+    int team2Score = lastGame.team2Score;
+
+    if (lastPointWinner == 'team1') {
+      team1Score--;
+    } else if (lastPointWinner == 'team2') {
+      team2Score--;
+    }
+
+    if (team1Score == 0 && team2Score == 0) {
+      // 空になったゲームは行ごと消す。残すと最後の行が 0-0 のままになり、
+      // 前のゲームへ戻れなくなる。次の点でこのゲーム番号から作り直される。
       await DatabaseHelper.instance.deleteGameScore(lastGame.id!);
-      setState(() {
-        _currentGame--;
-      });
+      _currentGame = lastGame.gameNumber;
     } else {
-      // 最後のポイントを削除（最後にポイントを取ったチームから1ポイント減らす）
-      int team1Score = lastGame.team1Score;
-      int team2Score = lastGame.team2Score;
-
-      if (lastPointWinner == 'team1') {
-        team1Score--;
-      } else if (lastPointWinner == 'team2') {
-        team2Score--;
-      }
-
       // 勝敗を再判定（判定は共通ルールに寄せる）
       final isFinalGame = _isFinalGame(lastGame.gameNumber);
       final winner = GameRules.determineGameWinner(
@@ -926,10 +923,12 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
       // ポイント詳細を保存
       await DatabaseHelper.instance.insertPointDetail(result);
       
-      // 詳細リストを更新
-      setState(() {
-        _pointDetails.add(result);
-      });
+      // 詳細リストを更新（画面を閉じていても、点数の保存までは続ける）
+      if (mounted) {
+        setState(() {
+          _pointDetails.add(result);
+        });
+      }
     }
 
     return result;

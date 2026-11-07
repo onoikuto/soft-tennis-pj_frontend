@@ -67,6 +67,22 @@ class GameRules {
     return team1Score >= threshold && team2Score >= threshold;
   }
 
+  /// そのゲームにまだ1点も入っていないかどうかを判定
+  static bool hasNoPoints(GameScore gameScore) =>
+      gameScore.team1Score == 0 && gameScore.team2Score == 0;
+
+  /// 点の入っている最後のゲームを取得（「一つ戻る」で点を戻す先）
+  ///
+  /// 1.0.5 までは、ゲームの最初の1点を戻すと 0-0 の行が残りました。そうした
+  /// 行は飛ばします。最後の行だけを見ると、前のゲームへ戻れなくなります。
+  /// [gameScores] はゲーム番号の昇順。戻せる点が無ければ null を返します。
+  static GameScore? lastGameWithPoints(List<GameScore> gameScores) {
+    for (var score in gameScores.reversed) {
+      if (!hasNoPoints(score)) return score;
+    }
+    return null;
+  }
+
   /// ファイナルゲームかどうかを判定
   ///
   /// [gameCount] マッチのゲーム数設定（5/7/9）

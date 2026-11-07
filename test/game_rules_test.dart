@@ -135,6 +135,40 @@ void main() {
     });
   });
 
+  group('lastGameWithPoints', () {
+    GameScore game(int gameNumber, int team1Score, int team2Score) => GameScore(
+          matchId: 1,
+          gameNumber: gameNumber,
+          team1Score: team1Score,
+          team2Score: team2Score,
+          serviceTeam: 'team1',
+        );
+
+    test('ゲームが無ければ戻せる先は無い', () {
+      expect(GameRules.lastGameWithPoints([]), isNull);
+    });
+
+    test('試合の最初の 0-0 だけなら戻せる先は無い', () {
+      expect(GameRules.lastGameWithPoints([game(1, 0, 0)]), isNull);
+    });
+
+    test('点の入っている最後のゲームを返す', () {
+      final result = GameRules.lastGameWithPoints([
+        _completedGame(1, 'team1'),
+        game(2, 1, 0),
+      ]);
+      expect(result?.gameNumber, 2);
+    });
+
+    test('1.0.5 までに残った 0-0 の行を飛ばして前のゲームへ戻る', () {
+      final result = GameRules.lastGameWithPoints([
+        _completedGame(1, 'team1'),
+        game(2, 0, 0),
+      ]);
+      expect(result?.gameNumber, 1);
+    });
+  });
+
   group('isDeuceGame', () {
     test('通常のゲームは3-3からデュース', () {
       expect(
