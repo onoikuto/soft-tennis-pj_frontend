@@ -244,8 +244,17 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     await _resolveMyTeam();
   }
 
+  /// 画面を閉じたあとでも、試合の勝敗は保存済みの点数で判定できるようにする
+  ///
+  /// 閉じていると [_loadMatchData] は途中で止まり、古い点数のままになるため。
+  Future<void> _reloadScoresIfClosed() async {
+    if (mounted) return;
+    _gameScores =
+        await DatabaseHelper.instance.getGameScoresByMatchId(widget.matchId);
+  }
+
   /// ゲーム開始時の最初のサーバー選手を決定
-  /// 
+  ///
   /// [gameNumber] ゲーム番号
   /// [previousGameServiceTeam] 前のゲームのサーブ権チーム（nullの場合は1ゲーム目）
   /// 
@@ -606,14 +615,18 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     // ゲームが終了した場合、試合の勝敗をチェック
     if (winner != null) {
       await _loadMatchData();
-      
+      await _reloadScoresIfClosed();
+
       // 試合の勝敗を判定
       final matchWinner = _checkMatchWinner();
       if (matchWinner != null) {
         // 試合が終了した場合
-        setState(() {
-          _isMatchCompleted = true;
-        });
+        // 画面を閉じていても、試合の完了までは保存する
+        if (mounted) {
+          setState(() {
+            _isMatchCompleted = true;
+          });
+        }
         // マッチを完了状態に更新
         if (_match != null) {
           final updatedMatch = _match!.copyWith(
@@ -840,7 +853,8 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     }
 
     await _loadMatchData();
-    
+    await _reloadScoresIfClosed();
+
     // 試合の勝敗を再チェック（試合が終了していない場合、completedAtをクリア）
     final matchWinner = _checkMatchWinner();
     if (matchWinner == null && _match != null && _match!.completedAt != null) {
