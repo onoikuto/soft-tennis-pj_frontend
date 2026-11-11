@@ -39,40 +39,17 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
   }
 
   void _filterMatches() {
-    final query = _searchController.text.toLowerCase().trim();
-    setState(() {
-      if (query.isEmpty) {
-        _filteredMatches = _matches;
-      } else {
-        _filteredMatches = _matches.where((match) {
-          // 大会名で検索
-          if (match.tournamentName.toLowerCase().contains(query)) {
-            return true;
-          }
-          // チーム1の選手名で検索
-          if (match.team1Player1.toLowerCase().contains(query) ||
-              match.team1Player2.toLowerCase().contains(query) ||
-              match.team1DisplayName.toLowerCase().contains(query)) {
-            return true;
-          }
-          // チーム2の選手名で検索
-          if (match.team2Player1.toLowerCase().contains(query) ||
-              match.team2Player2.toLowerCase().contains(query) ||
-              match.team2DisplayName.toLowerCase().contains(query)) {
-            return true;
-          }
-          // 所属で検索
-          if (match.team1Club.toLowerCase().contains(query) ||
-              match.team2Club.toLowerCase().contains(query)) {
-            return true;
-          }
-          return false;
-        }).toList();
-      }
-    });
+    setState(() => _filteredMatches = _applySearch(_matches));
+  }
+
+  /// 検索欄の語で絞り込む。読み直したあとも同じ絞り込みを保つために使う
+  List<Match> _applySearch(List<Match> matches) {
+    final query = _searchController.text;
+    return matches.where((match) => match.matchesQuery(query)).toList();
   }
 
   Future<void> _loadMatches() async {
+    if (!mounted) return;
     setState(() => _isLoading = true);
     try {
       final matches = await DatabaseHelper.instance.getAllMatches();
@@ -100,14 +77,17 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
         }
       }
       
+      // 読み込み中に画面が閉じられていたら更新しない
+      if (!mounted) return;
       setState(() {
         _matches = matches;
         _matchScores = scoresMap;
-        _filteredMatches = matches;
+        _filteredMatches = _applySearch(matches);
         _isLoading = false;
       });
     } catch (e) {
       debugPrint('試合データの読み込みエラー: $e');
+      if (!mounted) return;
       setState(() {
         _matches = [];
         _filteredMatches = [];

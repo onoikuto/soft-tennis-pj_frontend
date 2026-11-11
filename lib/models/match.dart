@@ -143,6 +143,26 @@ class Match {
     return team2Club.isNotEmpty ? '$players ($team2Club)' : players;
   }
 
+  /// 試合一覧の検索語に当てはまるか
+  ///
+  /// 大会名・選手名・所属のどれかに、大文字小文字を問わず含まれていれば真。
+  /// 空の検索語はすべての試合に当てはまります。
+  bool matchesQuery(String query) {
+    final q = query.toLowerCase().trim();
+    if (q.isEmpty) return true;
+    return [
+      tournamentName,
+      team1Player1,
+      team1Player2,
+      team1Club,
+      team2Player1,
+      team2Player2,
+      team2Club,
+      team1DisplayName,
+      team2DisplayName,
+    ].any((field) => field.toLowerCase().contains(q));
+  }
+
   /// 一部の項目だけを差し替えた写しを作る
   ///
   /// 渡さなかった項目は元の値がそのまま残ります。全項目を書き写す必要が
