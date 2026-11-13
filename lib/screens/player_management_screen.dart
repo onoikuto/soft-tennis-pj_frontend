@@ -20,9 +20,12 @@ class _PlayerManagementScreenState extends State<PlayerManagementScreen> {
   }
 
   Future<void> _loadData() async {
+    // 保存・削除のあとに呼ばれるので、その間に閉じられていることがある
+    if (!mounted) return;
     setState(() => _isLoading = true);
     final players = await DatabaseHelper.instance.getAllPlayers();
     final clubs = await DatabaseHelper.instance.getAllClubs();
+    if (!mounted) return;
     setState(() {
       _players = players;
       _clubs = clubs;
@@ -32,6 +35,7 @@ class _PlayerManagementScreenState extends State<PlayerManagementScreen> {
 
   Future<void> _loadPlayers() async {
     final players = await DatabaseHelper.instance.getAllPlayers();
+    if (!mounted) return;
     setState(() {
       _players = players;
     });

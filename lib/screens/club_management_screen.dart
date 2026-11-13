@@ -19,8 +19,11 @@ class _ClubManagementScreenState extends State<ClubManagementScreen> {
   }
 
   Future<void> _loadClubs() async {
+    // 保存のあとに呼ばれるので、その間に閉じられていることがある
+    if (!mounted) return;
     setState(() => _isLoading = true);
     final clubs = await DatabaseHelper.instance.getAllClubsMaster();
+    if (!mounted) return;
     setState(() {
       _clubs = clubs;
       _isLoading = false;
