@@ -35,12 +35,16 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
   }
 
   Future<void> _loadMatchData() async {
+    // 採点画面から戻る前にこの画面が閉じられていることがある
+    if (!mounted) return;
     setState(() => _isLoading = true);
     final match = await DatabaseHelper.instance.getMatch(widget.matchId);
     final gameScores =
         await DatabaseHelper.instance.getGameScoresByMatchId(widget.matchId);
     final pointDetails =
         await DatabaseHelper.instance.getPointDetailsByMatchId(widget.matchId);
+    // 読み込み中に閉じられたら、破棄済みの画面を更新しない
+    if (!mounted) return;
     setState(() {
       _match = match;
       _gameScores = gameScores;
