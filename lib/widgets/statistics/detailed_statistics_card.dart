@@ -43,15 +43,15 @@ class DetailedStatisticsCard extends StatelessWidget {
                 border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE))),
                 color: Color(0xFFF7F7F7),
               ),
-              child: Row(
+              child: const Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.analytics,
                     size: 16,
                     color: Color(0xFF1E293B),
                   ),
-                  const SizedBox(width: 8),
-                  const Text(
+                  SizedBox(width: 8),
+                  Text(
                     '詳細統計',
                     style: TextStyle(
                       fontSize: 13,
@@ -59,8 +59,8 @@ class DetailedStatisticsCard extends StatelessWidget {
                       color: Color(0xFF333333),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Text(
+                  SizedBox(width: 8),
+                  Text(
                     'DETAILED STATISTICS',
                     style: TextStyle(
                       fontSize: 9,
@@ -288,18 +288,18 @@ class DetailedStatisticsCard extends StatelessWidget {
                   color: const Color(0xFF4CAF50).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Row(
+                child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       '🏆',
                       style: TextStyle(fontSize: 16),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
                             'ウィナー',
                             style: TextStyle(
@@ -330,18 +330,18 @@ class DetailedStatisticsCard extends StatelessWidget {
                   color: const Color(0xFFFF5722).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Row(
+                child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       '❌',
                       style: TextStyle(fontSize: 16),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
                             'エラー',
                             style: TextStyle(

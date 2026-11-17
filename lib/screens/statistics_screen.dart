@@ -320,9 +320,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFFDFCFB),
         elevation: 0,
-        title: Text(
+        title: const Text(
           '統計ダッシュボード',
-          style: const TextStyle(
+          style: TextStyle(
             color: Color(0xFF333333),
             fontSize: 20,
             fontWeight: FontWeight.w500,

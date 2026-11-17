@@ -16,8 +16,8 @@ class SimpleBottomNavigationBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.95),
-        border: Border(
-          top: BorderSide(color: const Color(0xFFE0E0E0), width: 0.5),
+        border: const Border(
+          top: BorderSide(color: Color(0xFFE0E0E0), width: 0.5),
         ),
       ),
       child: SafeArea(

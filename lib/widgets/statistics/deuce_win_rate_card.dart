@@ -37,10 +37,10 @@ class DeuceWinRateCard extends StatelessWidget {
               border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE))),
               color: Color(0xFFF7F7F7),
             ),
-            child: Row(
+            child: const Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Flexible(
+                Flexible(
                   child: Text(
                     'デュース時取得率',
                     style: TextStyle(
@@ -51,8 +51,8 @@ class DeuceWinRateCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 8),
-                const Flexible(
+                SizedBox(width: 8),
+                Flexible(
                   child: Text(
                     'DEUCE WIN RATE',
                     style: TextStyle(

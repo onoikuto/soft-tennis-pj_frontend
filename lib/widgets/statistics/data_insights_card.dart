@@ -70,11 +70,11 @@ class DataInsightsCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          left: const BorderSide(color: Color(0xFF1E293B), width: 4),
-          top: const BorderSide(color: Color(0xFFEEEEEE)),
-          right: const BorderSide(color: Color(0xFFEEEEEE)),
-          bottom: const BorderSide(color: Color(0xFFEEEEEE)),
+        border: const Border(
+          left: BorderSide(color: Color(0xFF1E293B), width: 4),
+          top: BorderSide(color: Color(0xFFEEEEEE)),
+          right: BorderSide(color: Color(0xFFEEEEEE)),
+          bottom: BorderSide(color: Color(0xFFEEEEEE)),
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -88,15 +88,15 @@ class DataInsightsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.analytics,
                 size: 14,
                 color: Color(0xFF1E293B),
               ),
-              const SizedBox(width: 6),
-              const Text(
+              SizedBox(width: 6),
+              Text(
                 'DATA INSIGHTS',
                 style: TextStyle(
                   fontSize: 9,

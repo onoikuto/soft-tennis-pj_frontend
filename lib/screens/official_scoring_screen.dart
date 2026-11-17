@@ -1098,12 +1098,12 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            const Text(
               'MATCH SCORE',
               style: TextStyle(
                 fontSize: 8,
                 letterSpacing: 2,
-                color: const Color(0xFF7F7F7F),
+                color: Color(0xFF7F7F7F),
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1382,10 +1382,10 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
                             );
                             
                             // キャンセルされた場合は何もしない
-                            if (shouldProceed != true) {
+                            if (shouldProceed != true || !context.mounted) {
                               return;
                             }
-                            
+
                             // 2回目の確認ダイアログを表示
                             final shouldComplete = await showDialog<bool>(
                               context: context,
@@ -1452,7 +1452,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
                           }
                           
                           // メインメニューに戻る
-                          if (mounted) {
+                          if (context.mounted) {
                             Navigator.of(context).pushAndRemoveUntil(
                               MaterialPageRoute(
                                 builder: (context) => const MainMenuScreen(),

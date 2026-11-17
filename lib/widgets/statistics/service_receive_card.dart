@@ -35,13 +35,13 @@ class ServiceReceiveCard extends StatelessWidget {
               border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE))),
               color: Color(0xFFF7F7F7),
             ),
-            child: Row(
+            child: const Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
                   child: Text(
                     'サーブ・レシーブ別ゲーム取得率',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF333333),
@@ -49,11 +49,11 @@ class ServiceReceiveCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     'SERVICE / RECEIVE WIN RATE',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9,
                       color: Color(0xFF888888),
                       fontWeight: FontWeight.w500,
@@ -76,16 +76,16 @@ class ServiceReceiveCard extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
+                        const Flexible(
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.sports_tennis,
                                 size: 16,
                                 color: Color(0xFF1E293B),
                               ),
-                              const SizedBox(width: 6),
-                              const Flexible(
+                              SizedBox(width: 6),
+                              Flexible(
                                 child: Text(
                                   'サーブ時 (Service)',
                                   style: TextStyle(
@@ -137,16 +137,16 @@ class ServiceReceiveCard extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
+                        const Flexible(
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.front_hand,
                                 size: 16,
                                 color: Color(0xFF888888),
                               ),
-                              const SizedBox(width: 6),
-                              const Flexible(
+                              SizedBox(width: 6),
+                              Flexible(
                                 child: Text(
                                   'レシーブ時 (Receive)',
                                   style: TextStyle(

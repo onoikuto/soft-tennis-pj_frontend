@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:soft_tennis_scoring/database/database_helper.dart';
 import 'package:soft_tennis_scoring/models/match.dart';
 import 'package:soft_tennis_scoring/screens/match_detail_screen.dart';
@@ -234,8 +233,8 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
                               Container(
                                 width: 80,
                                 height: 80,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF5F5F5),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFF5F5F5),
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(

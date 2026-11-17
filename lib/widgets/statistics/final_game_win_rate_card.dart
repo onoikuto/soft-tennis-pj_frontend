@@ -31,11 +31,11 @@ class FinalGameWinRateCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
+          const Padding(
+            padding: EdgeInsets.all(16),
             child: Row(
               children: [
-                const Flexible(
+                Flexible(
                   child: Text(
                     'ファイナルゲームの勝率',
                     style: TextStyle(
@@ -46,8 +46,8 @@ class FinalGameWinRateCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 8),
-                const Flexible(
+                SizedBox(width: 8),
+                Flexible(
                   child: Text(
                     'FINAL GAME WIN RATE',
                     style: TextStyle(

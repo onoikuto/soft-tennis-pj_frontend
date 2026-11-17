@@ -214,8 +214,8 @@ class _ClubManagementScreenState extends State<ClubManagementScreen> {
                       Container(
                         width: 80,
                         height: 80,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF5F5F5),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF5F5F5),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
