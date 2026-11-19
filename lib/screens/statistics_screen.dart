@@ -938,7 +938,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('プレミアムにアップグレード'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -964,13 +964,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('キャンセル'),
           ),
           ElevatedButton(
             onPressed: () async {
-              Navigator.pop(context);
-              
+              // 閉じた確認窓ではなく、統計画面の context でお知らせを出す
+              Navigator.pop(dialogContext);
+
               // プロダクトが利用可能か確認
               final product = await service.getSubscriptionProduct();
               if (product == null && mounted) {
