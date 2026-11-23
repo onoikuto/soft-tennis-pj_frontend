@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:soft_tennis_scoring/database/database_helper.dart';
 import 'package:soft_tennis_scoring/models/match.dart';
 import 'package:soft_tennis_scoring/screens/official_scoring_screen.dart';
+import 'package:soft_tennis_scoring/utils/single_flight.dart';
 
 class MatchSetupScreen extends StatefulWidget {
   const MatchSetupScreen({super.key});
@@ -22,7 +23,10 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
   
   int _gameCount = 7;
   String? _firstServe = 'team1'; // デフォルトでペアAが先サーブ
-  
+
+  // 保存中に「試合を開始する」を重ねて押すと、空の試合が二重に作られて履歴に残る
+  final SingleFlight _start = SingleFlight();
+
   List<Map<String, dynamic>> _players = [];
   List<String> _clubs = [];
 
@@ -318,7 +322,7 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
         child: SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: _saveAndStart,
+            onPressed: () => _start.run(_saveAndStart),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF000000),
               foregroundColor: Colors.white,
