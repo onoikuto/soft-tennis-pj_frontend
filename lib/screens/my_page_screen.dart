@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soft_tennis_scoring/config/app_version.dart';
 import 'package:soft_tennis_scoring/screens/backup_screen.dart';
 import 'package:soft_tennis_scoring/screens/subscription_screen.dart';
 import 'package:soft_tennis_scoring/screens/privacy_policy_screen.dart';
@@ -130,7 +131,7 @@ class MyPageScreen extends StatelessWidget {
           // バージョン情報
           const Center(
             child: Text(
-              'Version 1.0.2',
+              'Version ${AppVersion.name}',
               style: TextStyle(
                 fontSize: 11,
                 color: Colors.grey,
