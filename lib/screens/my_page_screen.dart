@@ -108,8 +108,14 @@ class MyPageScreen extends StatelessWidget {
                 'お問い合わせ',
                 () async {
                   final url = Uri.parse('https://forms.gle/X7ReoaPkyE65UeBU7');
-                  if (await canLaunchUrl(url)) {
-                    await launchUrl(url, mode: LaunchMode.externalApplication);
+                  final opened = await canLaunchUrl(url) &&
+                      await launchUrl(url, mode: LaunchMode.externalApplication);
+                  if (!opened && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('お問い合わせページを開けませんでした'),
+                      ),
+                    );
                   }
                 },
               ),
