@@ -135,8 +135,22 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
 
     if (shouldDelete == true && match.id != null) {
       // 試合を削除（関連するゲームスコアも削除される）
-      await DatabaseHelper.instance.deleteMatch(match.id!);
-      
+      try {
+        await DatabaseHelper.instance.deleteMatch(match.id!);
+      } catch (e) {
+        // 失敗を黙って捨てると、消えたのか残ったのか利用者に分からない
+        debugPrint('試合の削除エラー: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('試合を削除できませんでした'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+
       // リストを更新
       if (mounted) {
         _loadMatches();
