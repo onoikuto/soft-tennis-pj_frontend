@@ -92,6 +92,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   
   Future<void> _checkSubscriptionStatus() async {
     final isSubscribed = await SubscriptionService.isSubscribed();
+    if (!mounted) return;
     setState(() {
       _isSubscribed = isSubscribed;
     });
@@ -199,24 +200,26 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     }
     
       await _calculateStatistics();
-      
+      // 読み込み中に閉じられた画面を更新すると例外になり、下の catch でもう一度落ちる
+      if (!mounted) return;
+
       setState(() => _isLoading = false);
     } catch (e) {
       debugPrint('統計データの読み込みエラー: $e');
+      if (!mounted) return;
       setState(() {
         _pairs = [];
         _organizations = [];
         _players = [];
         _isLoading = false;
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('データの読み込みに失敗しました: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      // 開発者向けの詳細はログにだけ出し、利用者には一般的な文言を出す
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('データの読み込みに失敗しました'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -253,6 +256,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
     // 次に試合を保存したとき、どの対象の分析を作り直せばよいか覚えておく
     await AiInsightService.rememberSubject(subject);
+    if (!mounted) return;
 
     setState(() {
       _totalMatches = result.totalMatches;
