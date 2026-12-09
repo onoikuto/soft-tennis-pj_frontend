@@ -157,7 +157,21 @@ class _ClubManagementScreenState extends State<ClubManagementScreen> {
     );
 
     if (result == true) {
-      await DatabaseHelper.instance.deleteClub(club['id'] as int);
+      try {
+        await DatabaseHelper.instance.deleteClub(club['id'] as int);
+      } catch (e) {
+        // 失敗を黙って捨てると、消えたのか残ったのか利用者に分からない
+        debugPrint('所属チームの削除エラー: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('所属チームを削除できませんでした'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
       _loadClubs();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

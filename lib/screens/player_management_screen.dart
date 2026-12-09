@@ -250,19 +250,33 @@ class _PlayerManagementScreenState extends State<PlayerManagementScreen> {
         return;
       }
       
-      if (player == null) {
-        // 新規追加
-        await DatabaseHelper.instance.insertPlayer(
-          name: name,
-          club: club,
-        );
-      } else {
-        // 編集
-        await DatabaseHelper.instance.updatePlayer(
-          id: player['id'] as int,
-          name: name,
-          club: club,
-        );
+      try {
+        if (player == null) {
+          // 新規追加
+          await DatabaseHelper.instance.insertPlayer(
+            name: name,
+            club: club,
+          );
+        } else {
+          // 編集
+          await DatabaseHelper.instance.updatePlayer(
+            id: player['id'] as int,
+            name: name,
+            club: club,
+          );
+        }
+      } catch (e) {
+        // 失敗を黙って捨てると、保存できたのか利用者に分からない
+        debugPrint('選手の保存エラー: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('選手を保存できませんでした'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
       }
       await _loadData();
       if (mounted) {
@@ -308,7 +322,21 @@ class _PlayerManagementScreenState extends State<PlayerManagementScreen> {
     );
 
     if (result == true) {
-      await DatabaseHelper.instance.deletePlayer(player['id'] as int);
+      try {
+        await DatabaseHelper.instance.deletePlayer(player['id'] as int);
+      } catch (e) {
+        // 失敗を黙って捨てると、消えたのか残ったのか利用者に分からない
+        debugPrint('選手の削除エラー: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('選手を削除できませんでした'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
       await _loadData();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

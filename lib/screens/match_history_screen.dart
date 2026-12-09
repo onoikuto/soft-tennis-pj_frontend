@@ -95,8 +95,8 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('データの読み込みに失敗しました: $e'),
+          const SnackBar(
+            content: Text('データの読み込みに失敗しました'),
             backgroundColor: Colors.red,
           ),
         );
