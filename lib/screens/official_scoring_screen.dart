@@ -185,16 +185,32 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     });
   }
 
-  Future<void> _loadMatchData() async {
-    if (!mounted) return;
+  /// 試合・点数・ポイント詳細を読み直す
+  ///
+  /// 読み込みに失敗したときは一言出して false を返す。読み込み中の表示のまま
+  /// 止まると、戻るボタンの無い画面に閉じ込められるため。
+  Future<bool> _loadMatchData() async {
+    if (!mounted) return false;
     setState(() => _isLoading = true);
-    final match = await DatabaseHelper.instance.getMatch(widget.matchId);
-    final gameScores =
-        await DatabaseHelper.instance.getGameScoresByMatchId(widget.matchId);
-    final pointDetails =
-        await DatabaseHelper.instance.getPointDetailsByMatchId(widget.matchId);
+    final Match? match;
+    final List<GameScore> gameScores;
+    final List<PointDetail> pointDetails;
+    try {
+      match = await DatabaseHelper.instance.getMatch(widget.matchId);
+      gameScores =
+          await DatabaseHelper.instance.getGameScoresByMatchId(widget.matchId);
+      pointDetails =
+          await DatabaseHelper.instance.getPointDetailsByMatchId(widget.matchId);
+    } catch (e) {
+      debugPrint('試合データの読み込みエラー: $e');
+      if (mounted) {
+        setState(() => _isLoading = false);
+        _showMessage('試合データの読み込みに失敗しました');
+      }
+      return false;
+    }
 
-    if (!mounted) return;
+    if (!mounted) return false;
     setState(() {
       _match = match;
       _gameScores = gameScores;
@@ -242,7 +258,28 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
     }
 
     await _resolveMyTeam();
+    return true;
   }
+
+  void _showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// 得点・一つ戻るの保存を、門番を通して1つずつ走らせる
+  ///
+  /// 保存に失敗したら一言出し、保存済みの状態を読み直して画面と揃える。
+  /// 失敗を外へ漏らすと、押しても何も起きないまま点数が食い違って見える。
+  Future<void> _runScoreUpdate(Future<void> Function() action) =>
+      _scoreUpdate.run(() async {
+        try {
+          await action();
+        } catch (e) {
+          debugPrint('点数の保存エラー: $e');
+          _showMessage('点数を保存できませんでした。もう一度押してください');
+          await _loadMatchData();
+        }
+      });
 
   /// 画面を閉じたあとでも、試合の勝敗は保存済みの点数で判定できるようにする
   ///
@@ -395,7 +432,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
   }
 
   Future<void> _addPoint(String team) =>
-      _scoreUpdate.run(() => _recordPoint(team));
+      _runScoreUpdate(() => _recordPoint(team));
 
   Future<void> _recordPoint(String team) async {
     if (_match == null) return;
@@ -614,7 +651,8 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
 
     // ゲームが終了した場合、試合の勝敗をチェック
     if (winner != null) {
-      await _loadMatchData();
+      // 読み直せないまま古い点数で試合の勝敗を決めない（一言は出している）
+      if (!await _loadMatchData() && mounted) return;
       await _reloadScoresIfClosed();
 
       // 試合の勝敗を判定
@@ -729,7 +767,7 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
   /// 一つ戻るボタンが有効かどうかを判定
   bool _canUndo() => GameRules.lastGameWithPoints(_gameScores) != null;
 
-  Future<void> _undoLastPoint() => _scoreUpdate.run(_removeLastPoint);
+  Future<void> _undoLastPoint() => _runScoreUpdate(_removeLastPoint);
 
   Future<void> _removeLastPoint() async {
     // 戻せる点が無い場合は何もしない（試合の最初）
