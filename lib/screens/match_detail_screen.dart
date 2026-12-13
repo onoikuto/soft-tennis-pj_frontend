@@ -38,11 +38,25 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
     // 採点画面から戻る前にこの画面が閉じられていることがある
     if (!mounted) return;
     setState(() => _isLoading = true);
-    final match = await DatabaseHelper.instance.getMatch(widget.matchId);
-    final gameScores =
-        await DatabaseHelper.instance.getGameScoresByMatchId(widget.matchId);
-    final pointDetails =
-        await DatabaseHelper.instance.getPointDetailsByMatchId(widget.matchId);
+    final Match? match;
+    final List<GameScore> gameScores;
+    final List<PointDetail> pointDetails;
+    try {
+      match = await DatabaseHelper.instance.getMatch(widget.matchId);
+      gameScores =
+          await DatabaseHelper.instance.getGameScoresByMatchId(widget.matchId);
+      pointDetails =
+          await DatabaseHelper.instance.getPointDetailsByMatchId(widget.matchId);
+    } catch (e) {
+      // 読み込み中の表示には戻るボタンが無いので、そのままだと閉じ込められる
+      debugPrint('試合データの読み込みエラー: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('試合データの読み込みに失敗しました')),
+      );
+      return;
+    }
     // 読み込み中に閉じられたら、破棄済みの画面を更新しない
     if (!mounted) return;
     setState(() {

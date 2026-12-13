@@ -22,7 +22,22 @@ class _ClubManagementScreenState extends State<ClubManagementScreen> {
     // 保存のあとに呼ばれるので、その間に閉じられていることがある
     if (!mounted) return;
     setState(() => _isLoading = true);
-    final clubs = await DatabaseHelper.instance.getAllClubsMaster();
+    final List<Map<String, dynamic>> clubs;
+    try {
+      clubs = await DatabaseHelper.instance.getAllClubsMaster();
+    } catch (e) {
+      // 読み込み中のまま止まると、一覧が出ないまま理由も分からない
+      debugPrint('所属チームの読み込みエラー: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('所属チームを読み込めませんでした'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _clubs = clubs;
@@ -87,37 +102,20 @@ class _ClubManagementScreenState extends State<ClubManagementScreen> {
     );
 
     if (result == true) {
-      if (club == null) {
-        // 新規追加
-        final id = await DatabaseHelper.instance.insertClub(
-          name: nameController.text.trim(),
-        );
-        if (id == -1 && mounted) {
+      try {
+        if (await _saveClub(club, nameController.text.trim())) return;
+      } catch (e) {
+        // 失敗を黙って捨てると、保存できたのか利用者に分からない
+        debugPrint('所属チームの保存エラー: $e');
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('同じ名前の所属チームが既に存在します'),
-              backgroundColor: Colors.orange,
-              duration: Duration(seconds: 2),
+              content: Text('所属チームを保存できませんでした'),
+              backgroundColor: Colors.red,
             ),
           );
-          return;
         }
-      } else {
-        // 編集
-        final result = await DatabaseHelper.instance.updateClub(
-          id: club['id'] as int,
-          name: nameController.text.trim(),
-        );
-        if (result == -1 && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('同じ名前の所属チームが既に存在します'),
-              backgroundColor: Colors.orange,
-              duration: Duration(seconds: 2),
-            ),
-          );
-          return;
-        }
+        return;
       }
       _loadClubs();
       if (mounted) {
@@ -129,6 +127,27 @@ class _ClubManagementScreenState extends State<ClubManagementScreen> {
         );
       }
     }
+  }
+
+  /// 所属チームを追加または更新する。同じ名前があって保存しなかったら true
+  Future<bool> _saveClub(Map<String, dynamic>? club, String name) async {
+    final result = club == null
+        ? await DatabaseHelper.instance.insertClub(name: name)
+        : await DatabaseHelper.instance.updateClub(
+            id: club['id'] as int,
+            name: name,
+          );
+    if (result != -1) return false;
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('同じ名前の所属チームが既に存在します'),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+    return true;
   }
 
   Future<void> _showDeleteDialog(Map<String, dynamic> club) async {
