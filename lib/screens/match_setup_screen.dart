@@ -176,7 +176,22 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
         createdAt: DateTime.now(),
       );
 
-      final matchId = await DatabaseHelper.instance.insertMatch(match);
+      final int matchId;
+      try {
+        matchId = await DatabaseHelper.instance.insertMatch(match);
+      } catch (e) {
+        // 失敗を黙って捨てると、ボタンを押しても何も起きないように見える
+        debugPrint('試合の作成エラー: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('試合を作成できませんでした'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
 
       if (mounted) {
         Navigator.pushReplacement(
