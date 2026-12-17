@@ -23,8 +23,19 @@ class _PlayerManagementScreenState extends State<PlayerManagementScreen> {
     // 保存・削除のあとに呼ばれるので、その間に閉じられていることがある
     if (!mounted) return;
     setState(() => _isLoading = true);
-    final players = await DatabaseHelper.instance.getAllPlayers();
-    final clubs = await DatabaseHelper.instance.getAllClubs();
+    final List<Map<String, dynamic>> players;
+    final List<String> clubs;
+    try {
+      players = await DatabaseHelper.instance.getAllPlayers();
+      clubs = await DatabaseHelper.instance.getAllClubs();
+    } catch (e) {
+      // 読み込み中のまま止まると、一覧が出ないまま理由も分からない
+      debugPrint('選手の読み込みエラー: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      _showLoadError();
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _players = players;
@@ -34,11 +45,28 @@ class _PlayerManagementScreenState extends State<PlayerManagementScreen> {
   }
 
   Future<void> _loadPlayers() async {
-    final players = await DatabaseHelper.instance.getAllPlayers();
+    final List<Map<String, dynamic>> players;
+    try {
+      players = await DatabaseHelper.instance.getAllPlayers();
+    } catch (e) {
+      // 引っ張って更新の失敗を黙って捨てると、更新できたのか分からない
+      debugPrint('選手の読み込みエラー: $e');
+      if (mounted) _showLoadError();
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _players = players;
     });
+  }
+
+  void _showLoadError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('選手を読み込めませんでした'),
+        backgroundColor: Colors.red,
+      ),
+    );
   }
 
   /// 選手を所属ごとにグループ化
