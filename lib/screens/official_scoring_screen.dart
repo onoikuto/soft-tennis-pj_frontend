@@ -1018,53 +1018,63 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
       final newTeam2Player1 = result['team2Player1'] as String;
       final newTeam2Player2 = result['team2Player2'] as String;
       
-      // 各選手の名前変更をチェックしてpoint_detailsを更新
-      if (_match!.id != null) {
-        if (oldTeam1Player1 != newTeam1Player1 && oldTeam1Player1.isNotEmpty) {
-          await DatabaseHelper.instance.updatePlayerNameInPointDetails(
-            _match!.id!,
-            oldTeam1Player1,
-            newTeam1Player1,
-          );
+      try {
+        // 各選手の名前変更をチェックしてpoint_detailsを更新
+        if (_match!.id != null) {
+          if (oldTeam1Player1 != newTeam1Player1 && oldTeam1Player1.isNotEmpty) {
+            await DatabaseHelper.instance.updatePlayerNameInPointDetails(
+              _match!.id!,
+              oldTeam1Player1,
+              newTeam1Player1,
+            );
+          }
+          if (oldTeam1Player2 != newTeam1Player2 && oldTeam1Player2.isNotEmpty) {
+            await DatabaseHelper.instance.updatePlayerNameInPointDetails(
+              _match!.id!,
+              oldTeam1Player2,
+              newTeam1Player2,
+            );
+          }
+          if (oldTeam2Player1 != newTeam2Player1 && oldTeam2Player1.isNotEmpty) {
+            await DatabaseHelper.instance.updatePlayerNameInPointDetails(
+              _match!.id!,
+              oldTeam2Player1,
+              newTeam2Player1,
+            );
+          }
+          if (oldTeam2Player2 != newTeam2Player2 && oldTeam2Player2.isNotEmpty) {
+            await DatabaseHelper.instance.updatePlayerNameInPointDetails(
+              _match!.id!,
+              oldTeam2Player2,
+              newTeam2Player2,
+            );
+          }
         }
-        if (oldTeam1Player2 != newTeam1Player2 && oldTeam1Player2.isNotEmpty) {
-          await DatabaseHelper.instance.updatePlayerNameInPointDetails(
-            _match!.id!,
-            oldTeam1Player2,
-            newTeam1Player2,
-          );
-        }
-        if (oldTeam2Player1 != newTeam2Player1 && oldTeam2Player1.isNotEmpty) {
-          await DatabaseHelper.instance.updatePlayerNameInPointDetails(
-            _match!.id!,
-            oldTeam2Player1,
-            newTeam2Player1,
-          );
-        }
-        if (oldTeam2Player2 != newTeam2Player2 && oldTeam2Player2.isNotEmpty) {
-          await DatabaseHelper.instance.updatePlayerNameInPointDetails(
-            _match!.id!,
-            oldTeam2Player2,
-            newTeam2Player2,
-          );
-        }
+
+        // マッチ情報を更新
+        final updatedMatch = _match!.copyWith(
+          tournamentName: result['tournamentName'] as String,
+          team1Player1: newTeam1Player1,
+          team1Player2: newTeam1Player2,
+          team1Club: result['team1Club'] as String,
+          team2Player1: newTeam2Player1,
+          team2Player2: newTeam2Player2,
+          team2Club: result['team2Club'] as String,
+          firstServe: result['firstServe'] as String?,
+          // 編集画面で先サーブを未設定に戻した場合は、元の値を残さず消す
+          clearFirstServe: result['firstServe'] == null,
+        );
+        await DatabaseHelper.instance.updateMatch(updatedMatch);
+      } catch (e) {
+        // 失敗を黙って捨てると、保存できたのか利用者に分からない。
+        // 名前の書き換えが途中まで進んでいることがあるので、保存済みの状態を読み直す
+        debugPrint('試合設定の保存エラー: $e');
+        _showMessage('試合設定を保存できませんでした。もう一度お試しください');
+        await _loadMatchData();
+        return;
       }
-      
-      // マッチ情報を更新
-      final updatedMatch = _match!.copyWith(
-        tournamentName: result['tournamentName'] as String,
-        team1Player1: newTeam1Player1,
-        team1Player2: newTeam1Player2,
-        team1Club: result['team1Club'] as String,
-        team2Player1: newTeam2Player1,
-        team2Player2: newTeam2Player2,
-        team2Club: result['team2Club'] as String,
-        firstServe: result['firstServe'] as String?,
-        // 編集画面で先サーブを未設定に戻した場合は、元の値を残さず消す
-        clearFirstServe: result['firstServe'] == null,
-      );
-      await DatabaseHelper.instance.updateMatch(updatedMatch);
-      
+      if (!mounted) return;
+
       // _pointDetailsのメモリ上のデータも更新
       setState(() {
         _pointDetails = _pointDetails.map((point) {
@@ -1483,10 +1493,22 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
                               winner: matchWinner, // 同点なら null（引き分け）
                               clearWinner: matchWinner == null,
                             );
-                            await DatabaseHelper.instance.updateMatch(updatedMatch);
+                            try {
+                              await DatabaseHelper.instance.updateMatch(updatedMatch);
+                            } catch (e) {
+                              // 失敗を黙って捨てると、ボタンを押しても何も起きないように見える
+                              debugPrint('試合の終了の保存エラー: $e');
+                              _showMessage('試合を終了できませんでした。もう一度押してください');
+                              return;
+                            }
                             // 試合が1つ増えたので、AI分析を作り直す予約を入れる
-                            await AiInsightService
-                                .scheduleGenerationAfterMatchSaved();
+                            try {
+                              await AiInsightService
+                                  .scheduleGenerationAfterMatchSaved();
+                            } catch (e) {
+                              // 試合は保存できているので、予約に失敗しても戻る
+                              debugPrint('AI分析の予約に失敗: $e');
+                            }
                           }
                           
                           // メインメニューに戻る
