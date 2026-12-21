@@ -121,13 +121,17 @@ class LocalLlm {
   }
 
   /// モデルを端末から削除する（容量を空けたいとき）
-  static Future<void> uninstall() async {
-    if (!isSupported) return;
+  ///
+  /// 削除できたらtrueを返します。
+  static Future<bool> uninstall() async {
+    if (!isSupported) return false;
     try {
       await _closeModel();
       await FlutterGemma.uninstallModel(LocalAiConfig.modelFileName);
+      return true;
     } catch (e) {
       debugPrint('端末内LLMの削除に失敗: $e');
+      return false;
     }
   }
 

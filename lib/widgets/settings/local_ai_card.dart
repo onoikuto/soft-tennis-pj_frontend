@@ -78,7 +78,14 @@ class _LocalAiCardState extends State<LocalAiCard> {
     );
     if (confirmed != true) return;
 
-    await LocalLlm.uninstall();
+    final ok = await LocalLlm.uninstall();
+    if (!mounted) return;
+    if (!ok) {
+      // 黙って終わると、押しても何も起きないように見える
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('削除できませんでした。もう一度お試しください。')),
+      );
+    }
     await _refresh();
   }
 
