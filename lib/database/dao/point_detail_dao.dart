@@ -90,25 +90,28 @@ class PointDetailDao {
     return (result.first['count'] as int) > 0;
   }
 
-  /// point_detailsの選手名を一括更新
+  /// point_detailsの選手名をまとめて書き換える
   ///
   /// 試合設定で選手名を変更した際に、その試合のpoint_detailsも更新します。
-  /// [matchId] マッチID
-  /// [oldName] 変更前の選手名
-  /// [newName] 変更後の選手名
-  Future<void> updatePlayerNameInPointDetails(int matchId, String oldName, String newName) async {
-    final db = await _getDatabase();
-
-    // server_playerの更新
+  /// 1人ずつ順に書き換えると、名前の入れ替え（A→B と B→A）で
+  /// 先に書き換えた行がもう一度書き換えられ、全点が片方の名前に潰れる。
+  /// CASE で元の値だけを見て1回の UPDATE で書き換える。
+  /// [db] トランザクション内から呼べるよう実行先を受け取る
+  /// [renames] 変更前の選手名 → 変更後の選手名
+  static Future<void> renamePlayers(
+    DatabaseExecutor db,
+    int matchId,
+    Map<String, String> renames,
+  ) async {
+    if (renames.isEmpty) return;
+    final whens = List.filled(renames.length, 'WHEN ? THEN ?').join(' ');
+    final pairs = [for (final e in renames.entries) ...[e.key, e.value]];
     await db.rawUpdate(
-      'UPDATE point_details SET server_player = ? WHERE match_id = ? AND server_player = ?',
-      [newName, matchId, oldName],
-    );
-
-    // action_playerの更新
-    await db.rawUpdate(
-      'UPDATE point_details SET action_player = ? WHERE match_id = ? AND action_player = ?',
-      [newName, matchId, oldName],
+      'UPDATE point_details SET '
+      'server_player = CASE server_player $whens ELSE server_player END, '
+      'action_player = CASE action_player $whens ELSE action_player END '
+      'WHERE match_id = ?',
+      [...pairs, ...pairs, matchId],
     );
   }
 }

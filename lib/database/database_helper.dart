@@ -299,14 +299,13 @@ class DatabaseHelper {
   Future<bool> hasPointDetails(int matchId) =>
       _pointDetailDao.hasPointDetails(matchId);
 
-  /// point_detailsの選手名を一括更新
+  /// 選手名の変更とあわせてマッチを更新
   ///
-  /// 試合設定で選手名を変更した際に、その試合のpoint_detailsも更新します。
-  /// [matchId] マッチID
-  /// [oldName] 変更前の選手名
-  /// [newName] 変更後の選手名
-  Future<void> updatePlayerNameInPointDetails(int matchId, String oldName, String newName) =>
-      _pointDetailDao.updatePlayerNameInPointDetails(matchId, oldName, newName);
+  /// 試合設定で選手名を変更した際に、その試合のpoint_detailsも
+  /// 同じトランザクションで書き換えます。
+  /// [renames] 変更前の選手名 → 変更後の選手名
+  Future<void> updateMatchWithPlayerRenames(Match match, Map<String, String> renames) =>
+      _matchDao.updateMatchWithPlayerRenames(match, renames);
 
   /// データベース接続を閉じる
   ///

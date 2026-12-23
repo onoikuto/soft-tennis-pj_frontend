@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import '../../models/match.dart';
+import 'point_detail_dao.dart';
 
 /// マッチ（試合）関連のCRUD操作を担当するDAOクラス
 class MatchDao {
@@ -56,6 +57,30 @@ class MatchDao {
       where: 'id = ?',
       whereArgs: [match.id],
     );
+  }
+
+  /// 選手名の変更とあわせてマッチを更新
+  ///
+  /// ポイント詳細の名前の書き換えとマッチの更新を1つのトランザクションにまとめる。
+  /// 途中で失敗したとき、ポイント詳細だけ新しい名前で試合は古い名前、という
+  /// 食い違いを残さない。
+  /// [renames] 変更前の選手名 → 変更後の選手名
+  Future<void> updateMatchWithPlayerRenames(
+    Match match,
+    Map<String, String> renames,
+  ) async {
+    final db = await _getDatabase();
+    await db.transaction((txn) async {
+      if (match.id != null) {
+        await PointDetailDao.renamePlayers(txn, match.id!, renames);
+      }
+      await txn.update(
+        'matches',
+        match.toMap(),
+        where: 'id = ?',
+        whereArgs: [match.id],
+      );
+    });
   }
 
   /// マッチを削除

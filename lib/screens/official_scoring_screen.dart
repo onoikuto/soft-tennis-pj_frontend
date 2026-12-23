@@ -1018,40 +1018,19 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
       final newTeam2Player1 = result['team2Player1'] as String;
       final newTeam2Player2 = result['team2Player2'] as String;
       
-      try {
-        // 各選手の名前変更をチェックしてpoint_detailsを更新
-        if (_match!.id != null) {
-          if (oldTeam1Player1 != newTeam1Player1 && oldTeam1Player1.isNotEmpty) {
-            await DatabaseHelper.instance.updatePlayerNameInPointDetails(
-              _match!.id!,
-              oldTeam1Player1,
-              newTeam1Player1,
-            );
-          }
-          if (oldTeam1Player2 != newTeam1Player2 && oldTeam1Player2.isNotEmpty) {
-            await DatabaseHelper.instance.updatePlayerNameInPointDetails(
-              _match!.id!,
-              oldTeam1Player2,
-              newTeam1Player2,
-            );
-          }
-          if (oldTeam2Player1 != newTeam2Player1 && oldTeam2Player1.isNotEmpty) {
-            await DatabaseHelper.instance.updatePlayerNameInPointDetails(
-              _match!.id!,
-              oldTeam2Player1,
-              newTeam2Player1,
-            );
-          }
-          if (oldTeam2Player2 != newTeam2Player2 && oldTeam2Player2.isNotEmpty) {
-            await DatabaseHelper.instance.updatePlayerNameInPointDetails(
-              _match!.id!,
-              oldTeam2Player2,
-              newTeam2Player2,
-            );
-          }
-        }
+      // 変更のあった選手だけを 旧名 → 新名 で集める
+      final renames = <String, String>{
+        for (final (oldName, newName) in [
+          (oldTeam1Player1, newTeam1Player1),
+          (oldTeam1Player2, newTeam1Player2),
+          (oldTeam2Player1, newTeam2Player1),
+          (oldTeam2Player2, newTeam2Player2),
+        ])
+          if (oldName != newName && oldName.isNotEmpty) oldName: newName,
+      };
 
-        // マッチ情報を更新
+      try {
+        // マッチ情報と point_details の名前を1回の保存でまとめて更新
         final updatedMatch = _match!.copyWith(
           tournamentName: result['tournamentName'] as String,
           team1Player1: newTeam1Player1,
@@ -1064,10 +1043,10 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
           // 編集画面で先サーブを未設定に戻した場合は、元の値を残さず消す
           clearFirstServe: result['firstServe'] == null,
         );
-        await DatabaseHelper.instance.updateMatch(updatedMatch);
+        await DatabaseHelper.instance.updateMatchWithPlayerRenames(updatedMatch, renames);
       } catch (e) {
         // 失敗を黙って捨てると、保存できたのか利用者に分からない。
-        // 名前の書き換えが途中まで進んでいることがあるので、保存済みの状態を読み直す
+        // 保存は丸ごと取り消されているので、保存済みの状態を読み直す
         debugPrint('試合設定の保存エラー: $e');
         _showMessage('試合設定を保存できませんでした。もう一度お試しください');
         await _loadMatchData();
