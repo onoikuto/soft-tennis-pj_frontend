@@ -83,6 +83,31 @@ class GameRules {
     return null;
   }
 
+  /// いま記録するゲームの番号（採点表で色を付ける行）
+  ///
+  /// 進行中（勝者なし）のゲームがあればその番号、無ければ最後のゲームの次。
+  /// 試合が終わっていれば最後のゲームのまま進めない。
+  /// 開き直し・得点・一つ戻るのどれでもここを呼び、保存済みの点数だけから決める。
+  static int currentGameNumber(
+    List<GameScore> gameScores, {
+    required bool isMatchCompleted,
+  }) {
+    if (gameScores.isEmpty) return 1;
+    for (var score in gameScores.reversed) {
+      if (score.winner == null) return score.gameNumber;
+    }
+    final last = gameScores.last.gameNumber;
+    return isMatchCompleted ? last : last + 1;
+  }
+
+  /// 試合設定に出す、ゲーム数の説明
+  ///
+  /// 例: 7ゲーム → 「7ゲームマッチ、ファイナル 3-3 タイブレーク」
+  static String gameCountDescription(int gameCount) {
+    final tied = requiredGamesToWin(gameCount) - 1;
+    return '$gameCountゲームマッチ、ファイナル $tied-$tied タイブレーク';
+  }
+
   /// ファイナルゲームかどうかを判定
   ///
   /// [gameCount] マッチのゲーム数設定（5/7/9）

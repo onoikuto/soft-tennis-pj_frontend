@@ -351,19 +351,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                             _isSubscribed,
                           ),
                           const SizedBox(height: 8),
-                          // 分析+機能
-                          _buildFeatureItemWithDetails(
-                            Icons.insights,
-                            '分析+',
-                            '試合中にポイント詳細を記録できます',
-                            [
-                              '1stサーブ成功/フォルトの記録',
-                              'ウィナー/エラーの記録（選手別）',
-                              '記録データから詳細統計を自動計算',
-                            ],
-                            _isSubscribed,
-                          ),
-                          const SizedBox(height: 8),
                           // 詳細統計
                           _buildFeatureItemWithDetails(
                             Icons.analytics,

@@ -68,13 +68,10 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
   }
 
   /// 進行中のゲーム番号を取得（採点表の表示用）
-  int get _currentGame {
-    for (var score in _gameScores.reversed) {
-      if (score.winner == null) return score.gameNumber;
-    }
-    if (_gameScores.isNotEmpty) return _gameScores.last.gameNumber + 1;
-    return 1;
-  }
+  int get _currentGame => GameRules.currentGameNumber(
+        _gameScores,
+        isMatchCompleted: _isCompleted,
+      );
 
   bool get _isCompleted => _match?.completedAt != null;
 

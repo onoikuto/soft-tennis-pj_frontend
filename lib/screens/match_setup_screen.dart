@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soft_tennis_scoring/utils/game_rules.dart';
 import 'package:soft_tennis_scoring/database/database_helper.dart';
 import 'package:soft_tennis_scoring/models/match.dart';
 import 'package:soft_tennis_scoring/screens/official_scoring_screen.dart';
@@ -778,10 +779,10 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        const Center(
+        Center(
           child: Text(
-            '7ゲームマッチ、ファイナル 3-3 タイブレーク',
-            style: TextStyle(
+            GameRules.gameCountDescription(_gameCount),
+            style: const TextStyle(
               fontSize: 10,
               color: Color(0xFF7F7F7F),
               letterSpacing: 1.6,

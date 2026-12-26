@@ -191,7 +191,8 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
   /// 止まると、戻るボタンの無い画面に閉じ込められるため。
   Future<bool> _loadMatchData() async {
     if (!mounted) return false;
-    setState(() => _isLoading = true);
+    // 読み込み中の画面は最初に開いたときだけ。得点のたびに出すと画面が点滅する
+    if (_match == null) setState(() => _isLoading = true);
     final Match? match;
     final List<GameScore> gameScores;
     final List<PointDetail> pointDetails;
@@ -229,26 +230,11 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
         }
       }
       
-      // 現在進行中のゲームを決定
-      // 完了していないゲーム（winner == null）があれば、それが現在のゲーム
-      // 全てのゲームが完了している場合は、現在の_currentGameを維持（既に次のゲーム番号に更新されている）
-      if (_gameScores.isNotEmpty) {
-        // 完了していない最後のゲームを探す
-        GameScore? incompleteGame;
-        for (var score in _gameScores.reversed) {
-          if (score.winner == null) {
-            incompleteGame = score;
-            break;
-          }
-        }
-        
-        if (incompleteGame != null) {
-          // 進行中のゲームがある場合は、そのゲーム番号
-          _currentGame = incompleteGame.gameNumber;
-        }
-        // 完了していないゲームがない場合は、_currentGameは既に_nextGameに更新されているので変更しない
-      }
-      // ゲームスコアが存在しない場合も、_currentGameは既に設定されているので変更しない
+      // 記録するゲームは保存済みの点数から決める（開き直しても次のゲームを指す）
+      _currentGame = GameRules.currentGameNumber(
+        _gameScores,
+        isMatchCompleted: _isMatchCompleted,
+      );
       _isLoading = false;
     });
 
@@ -679,27 +665,6 @@ class _OfficialScoringScreenState extends State<OfficialScoringScreen> {
           await _showMatchReport();
           // 最後まで記録できた直後に、節目の試合数なら評価をお願いする
           await ReviewPromptService.maybeAskAfterMatchCompleted();
-        }
-      } else {
-        // 試合が続行する場合、次のゲームの先サーブを表示するために
-        // 完了していないゲームがない場合、次のゲーム番号を設定
-        bool hasIncompleteGame = false;
-        for (var score in _gameScores) {
-          if (score.winner == null) {
-            hasIncompleteGame = true;
-            break;
-          }
-        }
-        
-        if (!hasIncompleteGame && mounted) {
-          // 全てのゲームが完了している場合、次のゲーム番号に進む
-          setState(() {
-            if (_gameScores.isNotEmpty) {
-              _currentGame = _gameScores.last.gameNumber + 1;
-            } else {
-              _currentGame = 1;
-            }
-          });
         }
       }
     } else {

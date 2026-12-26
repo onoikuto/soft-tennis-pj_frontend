@@ -199,4 +199,33 @@ void main() {
       );
     });
   });
+
+  group('いま記録するゲームの番号', () {
+    GameScore game(int n, String? winner) => GameScore(
+          matchId: 1,
+          gameNumber: n,
+          team1Score: winner == 'team1' ? 4 : 1,
+          team2Score: winner == 'team2' ? 4 : 1,
+          winner: winner,
+        );
+    int current(List<GameScore> s, {bool done = false}) =>
+        GameRules.currentGameNumber(s, isMatchCompleted: done);
+
+    test('点が無ければ1、途中ならそのゲーム、合間なら次のゲーム', () {
+      expect(current([]), 1);
+      expect(current([game(1, 'team1'), game(2, null)]), 2);
+      expect(current([game(1, 'team1'), game(2, 'team2')]), 3);
+    });
+
+    test('試合が終わっていれば最後のゲームから進めない', () {
+      final all = [for (var n = 1; n <= 4; n++) game(n, 'team1')];
+      expect(current(all, done: true), 4);
+    });
+  });
+
+  test('ゲーム数の説明は選んだゲーム数に合う', () {
+    expect(GameRules.gameCountDescription(5), '5ゲームマッチ、ファイナル 2-2 タイブレーク');
+    expect(GameRules.gameCountDescription(7), '7ゲームマッチ、ファイナル 3-3 タイブレーク');
+    expect(GameRules.gameCountDescription(9), '9ゲームマッチ、ファイナル 4-4 タイブレーク');
+  });
 }
